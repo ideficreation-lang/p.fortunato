@@ -1,0 +1,40 @@
+{
+  "nom": "P. Fortunato",
+  "accroche": "Peintures",
+  "accroche_en": "Paintings",
+  "image_accueil": "images/entre-deux-souffles.jpg",
+  "bio": "P. Fortunato est un peintre figuratif qui travaille à l'huile sur toile. Son sujet central est le corps humain, et d'abord le visage.\n\nDans les années 1990, il développe une peinture expressionniste, faite d'empâtements au couteau et de figures déformées. Il vend alors ses premières toiles et participe à une vente aux enchères à Ferney-Voltaire.\n\nAprès une longue interruption, il revient à la peinture en 2026 avec une série de grands formats carrés, Suspensions. Sa facture s'est apaisée et précisée, mais l'obsession reste la même : saisir l'instant où un être se tient entre deux états.",
+  "bio_en": "P. Fortunato is a figurative painter working in oil on canvas. His central subject is the human body, and above all the face.\n\nIn the 1990s he developed an expressionist style of thick impasto laid on with a palette knife and distorted figures. During that period he sold his first canvases and took part in an auction in Ferney-Voltaire.\n\nAfter a long break, he returned to painting in 2026 with a series of large square canvases, Suspensions. His handling has become calmer and more precise, but the obsession remains: to capture the moment when a person hovers between two states.",
+  "citation": "Le geste a changé ; le visage et le regard sont restés au centre du travail.",
+  "citation_en": "The gesture has changed; the face and the gaze have remained at the heart of the work.",
+  "series": [
+    {
+      "nom": "Suspensions",
+      "periode": "2026",
+      "texte": "Suspensions est une série de portraits à l'huile sur toile, au format carré de 100 × 100 cm. Chaque toile saisit un visage ou un corps au moment où il lâche prise.\n\nLes yeux sont presque toujours fermés. Les têtes basculent, se renversent, se cachent dans les mains. La contre-plongée et le gros plan placent le spectateur au plus près de la peau, sans lui laisser de distance.\n\nLa peinture travaille la tension entre le net et l'effacé. Les traits sont modelés avec précision, puis la matière se dissout dans des fonds brossés, griffés, laissés ouverts. Ce ne sont pas des portraits d'identité, mais des portraits d'instants : le souffle retenu, l'abandon, l'élévation, le retour sur soi.",
+      "nom_en": "Suspensions",
+      "texte_en": "Suspensions is a series of portraits in oil on canvas, each a 100 × 100 cm square. Every painting captures a face or a body at the moment it lets go.\n\nThe eyes are almost always closed. Heads tilt, fall back, hide in the hands. Low angles and close framing bring the viewer right up against the skin, with no room to step back.\n\nThe painting works the tension between sharpness and erasure. Features are modelled with precision, then the paint dissolves into brushed, scratched, open grounds. These are not portraits of identity but portraits of moments: a held breath, surrender, elevation, a turning inward."
+    },
+    {
+      "nom": "Hors série",
+      "periode": "2026",
+      "texte": "",
+      "nom_en": "Other works",
+      "texte_en": ""
+    },
+    {
+      "nom": "Archives",
+      "periode": "1997",
+      "texte": "Trois toiles de 1997 montrent d'où vient la série actuelle. La pâte y est épaisse, posée au couteau ; les figures sont allongées, serrées les unes contre les autres, avec de grands yeux fixes. Trente ans séparent ces toiles de Suspensions : le geste a changé, mais le visage et le regard restent au centre du travail.",
+      "nom_en": "Archives",
+      "texte_en": "Three canvases from 1997 show where the current series comes from. The paint is thick, applied with a knife; the figures are elongated, pressed against one another, with large staring eyes. Thirty years separate these works from Suspensions: the gesture has changed, but the face and the gaze remain at the centre of the work."
+    }
+  ],
+  "email": "contact@exemple.fr",
+  "telephone": "",
+  "ville": "",
+  "instagram": "",
+  "dossier_pdf": "assets/dossier-p-fortunato.pdf",
+  "mention_prix": "Prix sur demande",
+  "mention_prix_en": "Price on request"
+}

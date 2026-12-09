@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P. Fortunato — Peintures</title>
+<meta name="claude:search" content="Site portfolio épuré d'un peintre figuratif : page d'accueil plein écran, galerie des œuvres classées par série, fiche détaillée de chaque toile avec dimensions et statut, biographie et contact, en français et en anglais. Mise en page blanche et minimaliste dans l'esprit des sites de galeries d'art contemporain.">
+<meta name="description" content="P. Fortunato, peintre. Suspensions, série de portraits à l'huile sur toile, 2026.">
+<meta property="og:title" content="P. Fortunato — Peintures">
+<meta property="og:description" content="Suspensions, série de portraits à l'huile sur toile, 2026. / Suspensions, a series of portraits in oil on canvas, 2026.">
+<meta property="og:image" content="images/entre-deux-souffles.jpg">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" data-nom>P. Fortunato</a>
+  <nav>
+    <a href="#oeuvres" data-nav="oeuvres">Œuvres</a>
+    <a href="#artiste" data-nav="artiste">Artiste</a>
+    <a href="#contact" data-nav="contact">Contact</a>
+    <span class="lang"><button type="button" data-lang="fr">FR</button><i>/</i><button type="button" data-lang="en">EN</button></span>
+  </nav>
+</header>
+<main id="app" aria-live="polite"></main>
+<footer class="foot"><span data-copyright></span></footer>
+<div class="viewer" id="viewer" hidden><img alt=""><button type="button" aria-label="Fermer">Fermer</button></div>
+<noscript><p style="padding:120px 6vw">Ce site nécessite JavaScript.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>

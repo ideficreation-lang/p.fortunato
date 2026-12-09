@@ -1,0 +1,68 @@
+# Configuration de l'administration (Pages CMS : https://app.pagescms.org)
+media:
+  input: images
+  output: images
+
+content:
+  - name: oeuvres
+    label: Œuvres
+    type: file
+    path: data/oeuvres.json
+    list: true
+    fields:
+      - { name: titre, label: Titre, type: string, required: true }
+      - { name: titre_en, label: "Titre en anglais (facultatif, affiché en traduction)", type: string }
+      - { name: annee, label: Année, type: number }
+      - name: serie
+        label: Série
+        type: select
+        options:
+          values: [Suspensions, Hors série, Archives]
+      - { name: technique, label: Technique, type: string }
+      - { name: technique_en, label: Technique en anglais, type: string }
+      - { name: largeur, label: Largeur (cm), type: number }
+      - { name: hauteur, label: Hauteur (cm), type: number }
+      - { name: precisions, label: "Précisions (cadre, etc.)", type: string }
+      - { name: precisions_en, label: Précisions en anglais, type: string }
+      - { name: image, label: Photo, type: image }
+      - name: statut
+        label: Statut
+        type: select
+        options:
+          values: [Disponible, Réservé, Vendu, En cours, Collection de l'artiste]
+      - { name: prix, label: Prix (€), type: number }
+      - { name: afficher_prix, label: Afficher le prix sur le site, type: boolean }
+      - { name: texte, label: Texte (facultatif), type: text }
+      - { name: texte_en, label: Texte en anglais (facultatif), type: text }
+      - { name: visible, label: Visible sur le site, type: boolean }
+
+  - name: site
+    label: Textes du site
+    type: file
+    path: data/site.json
+    fields:
+      - { name: nom, label: Nom de l'artiste, type: string }
+      - { name: accroche, label: Accroche sous le nom, type: string }
+      - { name: accroche_en, label: Accroche en anglais, type: string }
+      - { name: image_accueil, label: Image de la page d'accueil, type: image }
+      - { name: bio, label: Biographie, type: text }
+      - { name: bio_en, label: Biographie en anglais, type: text }
+      - { name: citation, label: Citation, type: text }
+      - { name: citation_en, label: Citation en anglais, type: text }
+      - name: series
+        label: Séries (dans l'ordre d'affichage)
+        type: object
+        list: true
+        fields:
+          - { name: nom, label: Nom (identique au champ Série des œuvres), type: string }
+          - { name: nom_en, label: Nom en anglais, type: string }
+          - { name: periode, label: Période, type: string }
+          - { name: texte, label: Texte de présentation, type: text }
+          - { name: texte_en, label: Texte en anglais, type: text }
+      - { name: email, label: E-mail, type: string }
+      - { name: telephone, label: Téléphone, type: string }
+      - { name: ville, label: Ville / région, type: string }
+      - { name: instagram, label: "Instagram (nom, sans @)", type: string }
+      - { name: dossier_pdf, label: Dossier PDF à télécharger, type: file }
+      - { name: mention_prix, label: Mention quand le prix est masqué, type: string }
+      - { name: mention_prix_en, label: Mention en anglais, type: string }
