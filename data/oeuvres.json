@@ -79,16 +79,16 @@
     "visible": true
   },
   {
-    "titre": "Sans titre",
-    "titre_en": "Untitled",
+    "titre": "Intime vertige",
+    "titre_en": "Intimate vertigo",
     "annee": 2026,
     "serie": "Suspensions",
     "technique": "Huile sur toile",
     "technique_en": "Oil on canvas",
     "largeur": 100,
     "hauteur": 100,
-    "image": "images/sans-titre-torse.jpg",
-    "statut": "En cours",
+    "image": "images/intime-vertige.jpg",
+    "statut": "Disponible",
     "prix": 2200,
     "afficher_prix": false,
     "visible": true
