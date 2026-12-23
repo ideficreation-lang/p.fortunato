@@ -360,7 +360,7 @@ const SUN = new THREE.Vector3(-4, 10, 3).normalize();
     new THREE.MeshBasicMaterial({map:t, transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false}));
   const drop = H + WELL;
   patch.rotation.x = -Math.PI/2;
-  patch.position.set(-SUN.x/SUN.y*drop, .004, -SUN.z/SUN.y*drop);
+  patch.position.set(-SUN.x/SUN.y*drop, .001, -SUN.z/SUN.y*drop);
   scene.add(patch);
 }
 
@@ -370,7 +370,15 @@ for(const z of [-(RZ-1.5), RZ-1.5]){ const r = new THREE.Mesh(new THREE.BoxGeome
 { const r = new THREE.Mesh(new THREE.BoxGeometry(.05, .04, RZ*2-1), railMat); r.position.set(RX-1.5, H-.03, 0); scene.add(r); }
 
 // Bancs
-const benchMat = new THREE.MeshStandardMaterial({color:0x3a3632, roughness:.6});
+// pieds unis, avec seulement une ombre légère en haut, portée par l'assise
+const legTex = (() => {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 92); // 92/256 de 42 cm, soit 15 cm
+  gr.addColorStop(0, '#b9b9b9'); gr.addColorStop(.3, '#cdcdcd'); gr.addColorStop(.65, '#ededed'); gr.addColorStop(1, '#ffffff');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso; return t;
+})();
+const benchMat = new THREE.MeshStandardMaterial({color:0x322e2a, map:legTex, roughness:.7});
 const BENCHES = [[0,0],[-3.5,8.4]];
 // dessus des bancs : même béton ciré que le sol, à la même échelle (3,5 m par motif) sur chaque face
 const benchTex = floorTex(); benchTex.repeat.set(1, 1);
@@ -380,8 +388,35 @@ const benchTopGeo = new THREE.BoxGeometry(2.2,.08,.55);
   const uv = benchTopGeo.attributes.uv, faces = [[.55,.08],[.55,.08],[2.2,.55],[2.2,.55],[2.2,.08],[2.2,.08]];
   for(let i=0;i<uv.count;i++){ const [fw, fh] = faces[i>>2]; uv.setXY(i, .2 + uv.getX(i)*fw/3.5, .4 + uv.getY(i)*fh/3.5); }
 }
+// Ombres des bancs au sol : occlusion sous l'assise, contact des pieds, ombre portée selon la lumière de la salle
+// (kx, kz) : décalage de l'ombre par mètre de hauteur ; soft : flou de la pénombre en mètres ; a : intensité
+function benchShadow(x, z, kx, kz, soft, a){
+  const PX = 300, W = 3.6, D = 2.2, cw = W*PX, ch = D*PX;
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const g = c.getContext('2d');
+  const layer = (blur, alpha, boxes) => { // boxes : [centre x, largeur, profondeur, hauteur basse, hauteur haute]
+    const m = document.createElement('canvas'); m.width = cw; m.height = ch;
+    const q = m.getContext('2d');
+    for(const [bx, bw, bd, h0, h1, ox, oz] of boxes) for(let i=0;i<=40;i++){
+      const h = h0 + (h1-h0)*i/40;
+      q.fillRect((W/2 + bx + ox*h - bw/2)*PX, (D/2 + oz*h - bd/2)*PX, bw*PX, bd*PX);
+    }
+    g.save(); g.shadowColor = `rgba(24,16,9,${alpha})`; g.shadowBlur = blur*2*PX; g.shadowOffsetX = cw*2;
+    g.drawImage(m, -cw*2, 0); g.restore();
+  };
+  const legs = (h, ox, oz) => [-.95,.95].map(dx => [dx, .08, .5, 0, h, ox, oz]);
+  layer(.13, .42, [[0, 2.1, .5, 0, 0, 0, 0]]);
+  layer(soft, a, [[0, 2.2, .55, .42, .5, kx, kz], ...legs(.42, kx, kz)]);
+  layer(.03, .28, legs(0, 0, 0));
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, toneMapped:false}));
+  m.rotation.x = -Math.PI/2; m.position.set(x, .0015, z); m.renderOrder = 2; scene.add(m);
+}
+benchShadow(...BENCHES[0], -SUN.x/SUN.y, -SUN.z/SUN.y, .018, .5); // soleil par la verrière
+benchShadow(...BENCHES[1], 0, -.95, .07, .42);                     // jour diffus par la fenêtre
+const underMat = new THREE.MeshStandardMaterial({map:benchTex, roughness:.8, color:0x5a5a5a});
 for(const [x,z] of BENCHES){
-  const top = new THREE.Mesh(benchTopGeo, benchTopMat);
+  const top = new THREE.Mesh(benchTopGeo, [0,1,2,3,4,5].map(k => k === 3 ? underMat : benchTopMat));
   top.position.set(x,.46,z); scene.add(top);
   for(const dx of [-.95,.95]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.08,.42,.5), benchMat); l.position.set(x+dx,.21,z); scene.add(l); }
 }
