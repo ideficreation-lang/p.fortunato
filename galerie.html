@@ -305,7 +305,7 @@ ceilPiece(RX*2, RZ-SKY_Z, 0, (RZ+SKY_Z)/2);
 ceilPiece(RX-SKY_X, SKY_Z*2, -(RX+SKY_X)/2, 0);
 ceilPiece(RX-SKY_X, SKY_Z*2, (RX+SKY_X)/2, 0);
 { // parois du puits de lumière
-  const wm = new THREE.MeshStandardMaterial({color:0xf6f1e8, roughness:1, emissive:0x2a2218, side:THREE.DoubleSide});
+  const wm = new THREE.MeshStandardMaterial({color:0xd8d0c4, roughness:1, emissive:0x1c1710, side:THREE.DoubleSide});
   for(const [w, x, z, ry] of [[SKY_X*2, 0, -SKY_Z, 0],[SKY_X*2, 0, SKY_Z, 0],[SKY_Z*2, -SKY_X, 0, Math.PI/2],[SKY_Z*2, SKY_X, 0, Math.PI/2]]){
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, WELL), wm);
     m.position.set(x, H + WELL/2, z); m.rotation.y = ry; scene.add(m);
@@ -330,9 +330,6 @@ function skyTex(){
 {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshBasicMaterial({map:skyTex(), fog:false, toneMapped:false}));
   sky.rotation.x = Math.PI/2; sky.position.y = H + 6; scene.add(sky);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(SKY_X*2, SKY_Z*2),
-    new THREE.MeshStandardMaterial({color:0xdfeef2, transparent:true, opacity:.07, roughness:.05, metalness:.1, depthWrite:false}));
-  glass.rotation.x = Math.PI/2; glass.position.y = H + WELL; scene.add(glass);
   // montants en acier de la verrière
   const steel = new THREE.MeshStandardMaterial({color:0x2b2a28, roughness:.5, metalness:.4});
   for(let x = -SKY_X; x <= SKY_X + .01; x += SKY_X*2/6){
@@ -341,6 +338,115 @@ function skyTex(){
   for(let z = -SKY_Z; z <= SKY_Z + .01; z += SKY_Z){
     const b = new THREE.Mesh(new THREE.BoxGeometry(SKY_X*2, .07, .04), steel); b.position.set(0, H + WELL - .03, z); scene.add(b);
   }
+}
+// --- Vitrages : reflet réel de la salle, éclats obliques, double vitrage ---
+const PANES = [], NO_REFLECT = []; // NO_REFLECT : objets masqués pendant le calcul du reflet
+const PHONE = Math.min(innerWidth, innerHeight) < 700;
+// n : normale vers l'intérieur ; f0 / f1 : reflet de face / rasant ; sheen : intensité des éclats
+function glassPane(w, h, pos, rot, n, bounds, {f0, f1, sheen, tint}){
+  const px = PHONE ? 512 : 1024;
+  const rt = new (renderer.capabilities.isWebGL2 ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget)(px, Math.max(256, Math.round(px*h/w)));
+  rt.texture.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendEquation:THREE.AddEquation,
+    blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor, side:THREE.DoubleSide,
+    uniforms:{tR:{value:rt.texture}, mR:{value:new THREE.Matrix4()}, n:{value:n}, f0:{value:f0}, f1:{value:f1}, sheen:{value:sheen}, tint:{value:new THREE.Color(tint)}},
+    vertexShader:`uniform mat4 mR; varying vec4 vR; varying vec3 vW; varying vec2 vU;
+      void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vU = uv; vR = mR*w; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`uniform sampler2D tR; uniform vec3 n, tint; uniform float f0, f1, sheen; varying vec4 vR; varying vec3 vW; varying vec2 vU;
+      float band(float x, float c, float w){ return smoothstep(w, 0., abs(x-c)); }
+      void main(){
+        vec3 v = normalize(cameraPosition - vW);
+        float c = clamp(dot(v, n), 0., 1.);
+        float F = f0 + f1*pow(1.-c, 3.);
+        vec2 r = vR.xy/vR.w;
+        // deux faces du double vitrage : image principale et image décalée, plus faible
+        vec3 a = texture2D(tR, r).rgb*.4 + (texture2D(tR, r+vec2(.0016,.0011)).rgb + texture2D(tR, r-vec2(.0016,-.0011)).rgb)*.3;
+        vec3 b = texture2D(tR, r+vec2(.008,.005)).rgb;
+        vec3 refl = a*.72 + b*.28;
+        // éclats obliques qui glissent avec le visiteur
+        float d = vU.x*1.5 + vU.y*.55 + dot(v.xy + v.zz*.5, vec2(.55,.35));
+        float k = fract(d*.8);
+        float s = band(k,.30,.10)*.9 + band(k,.45,.028)*.6 + band(k,.78,.16)*.5;
+        s *= .55 + .45*vU.y;
+        // bords du verre légèrement assombris (épaisseur, joint)
+        vec2 e = min(vU, 1.-vU); float edge = 1.-smoothstep(0., .035, min(e.x, e.y));
+        gl_FragColor = vec4(refl*F + tint*s*sheen, F*.9 + edge*.22 + .04);
+      }`});
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.copy(pos); m.rotation.copy(rot); m.renderOrder = 4; scene.add(m);
+  NO_REFLECT.push(m);
+  PANES.push({m, rt, mat, n, pos, bounds, cam:new THREE.PerspectiveCamera(), key:'', t:0});
+}
+const _d = new THREE.Vector3(), _p = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Frustum(), _m4 = new THREE.Matrix4(), _pl = new THREE.Plane(), _c4 = new THREE.Vector4(), _q = new THREE.Vector4();
+function renderReflections(now){
+  cam.updateMatrixWorld();
+  _f.setFromProjectionMatrix(_m4.multiplyMatrices(cam.projectionMatrix, _m4.copy(cam.matrixWorld).invert()));
+  for(const g of PANES){
+    if(!g.bounds(cam.position) || !_f.intersectsObject(g.m)) continue;
+    const key = [cam.position.x, cam.position.z, cam.rotation.x, cam.rotation.y, cam.aspect].map(v => v.toFixed(4)).join();
+    if(key === g.key && now - g.t < 1000) continue; // rien n'a bougé
+    g.key = key; g.t = now;
+    const v = g.cam, dist = _p.subVectors(cam.position, g.pos).dot(g.n);
+    v.position.copy(cam.position).addScaledVector(g.n, -2*dist);
+    cam.getWorldDirection(_d); _d.reflect(g.n);
+    v.up.copy(_u.set(0,1,0).applyQuaternion(cam.quaternion).reflect(g.n));
+    v.lookAt(_p.copy(v.position).add(_d));
+    v.projectionMatrix.copy(cam.projectionMatrix); v.updateMatrixWorld();
+    v.matrixWorldInverse.copy(v.matrixWorld).invert();
+    g.mat.uniforms.mR.value.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
+    // plan de coupe oblique : ne garder que ce qui est devant la vitre
+    _pl.setFromNormalAndCoplanarPoint(g.n, g.pos).applyMatrix4(v.matrixWorldInverse);
+    _c4.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant);
+    const e = v.projectionMatrix.elements;
+    _q.set((Math.sign(_c4.x)+e[8])/e[0], (Math.sign(_c4.y)+e[9])/e[5], -1, (1+e[10])/e[14]);
+    _c4.multiplyScalar(2/_c4.dot(_q));
+    e[2] = _c4.x; e[6] = _c4.y; e[10] = _c4.z + 1; e[14] = _c4.w;
+    for(const o of NO_REFLECT) o.visible = false;
+    renderer.setRenderTarget(g.rt); renderer.clear(); renderer.render(scene, v); renderer.setRenderTarget(null);
+    for(const o of NO_REFLECT) o.visible = true;
+  }
+}
+// Rayons de lumière dans l'air : on suit le regard et on cumule les points éclairés à travers les carreaux
+// a, b : coins du volume ; dir : vers la source ; axis : 'y' (verrière) ou 'z' (fenêtre) ; o : plan du vitrage ; r : u0,u1,v0,v1 ; n : nombre de carreaux
+function lightShafts(a, b, dir, axis, o, r, n, color, power){
+  const N = PHONE ? 12 : 26;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(b.x-a.x, b.y-a.y, b.z-a.z), new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, side:THREE.BackSide, blending:THREE.AdditiveBlending,
+    uniforms:{a:{value:a}, b:{value:b}, dir:{value:dir}, o:{value:o}, r:{value:r}, n:{value:n}, col:{value:new THREE.Color(color)}, power:{value:power}},
+    vertexShader:`varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`uniform vec3 a, b, dir, col; uniform float o, power; uniform vec4 r; uniform vec2 n; varying vec3 vW;
+      float win(float x, float s){ return smoothstep(-s, s, x)*smoothstep(-s, s, 1.-x); }
+      float bars(float x, float k, float s){ float f = abs(fract(x*k+.5)-.5)/k; return mix(.35, 1., smoothstep(s*.4, s, f)); }
+      void main(){
+        vec3 d = normalize(vW - cameraPosition), i = 1./d;
+        vec3 t0 = (a-cameraPosition)*i, t1 = (b-cameraPosition)*i, lo = min(t0,t1);
+        float s0 = max(0., max(lo.x, max(lo.y, lo.z))), s1 = distance(vW, cameraPosition), st = max(0., s1-s0)/${N}.;
+        float j = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))), sum = 0.;
+        for(int k=0;k<${N};k++){
+          vec3 p = cameraPosition + d*(s0 + (float(k)+j)*st);
+          float t = (o - p.${axis})/dir.${axis};
+          vec3 h = p + dir*t;
+          vec2 u = (h.${axis === 'y' ? 'xz' : 'xy'} - r.xz)/(r.yw - r.xz);
+          float soft = .012 + t*.012;
+          sum += win(u.x, soft)*win(u.y, soft)*bars(u.x, n.x, .02+t*.004)*bars(u.y, n.y, .03+t*.006)*exp(-t*.22);
+        }
+        gl_FragColor = vec4(col*sum*st*power, 1.);
+      }`}));
+  m.position.set((a.x+b.x)/2, (a.y+b.y)/2, (a.z+b.z)/2); m.renderOrder = 5; scene.add(m); NO_REFLECT.push(m);
+}
+// Lumière projetée à travers un vitrage (fond noir = pas de lumière, mélange additif)
+// q : dessine en mètres ; flou obtenu par shadowBlur, compatible Safari
+function projected(w, d, ppm, paint){
+  const c = document.createElement('canvas'); c.width = Math.round(w*ppm); c.height = Math.round(d*ppm);
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  const blurred = (color, blur, draw) => {
+    const m = document.createElement('canvas'); m.width = c.width; m.height = c.height;
+    const q = m.getContext('2d'); q.scale(ppm, ppm); draw(q);
+    g.save(); g.shadowColor = color; g.shadowBlur = blur*2*ppm; g.shadowOffsetX = c.width*2; g.drawImage(m, -c.width*2, 0); g.restore();
+  };
+  paint(blurred);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso; return t;
 }
 // Lumière naturelle : soleil chaud et rasant, qui entre par la verrière
 const SUN = new THREE.Vector3(-4, 10, 3).normalize();
@@ -362,6 +468,31 @@ const SUN = new THREE.Vector3(-4, 10, 3).normalize();
   patch.rotation.x = -Math.PI/2;
   patch.position.set(-SUN.x/SUN.y*drop, .001, -SUN.z/SUN.y*drop);
   scene.add(patch);
+}
+// Verrière : verre réfléchissant, rayons de soleil, soleil et ombres des montants sur les parois du puits
+glassPane(SKY_X*2, SKY_Z*2, new THREE.Vector3(0, H + WELL + .02, 0), new THREE.Euler(Math.PI/2, 0, 0), new THREE.Vector3(0,-1,0),
+  p => p.z < RZ + .5, {f0:.1, f1:.4, sheen:.09, tint:0xfff3dc});
+lightShafts(new THREE.Vector3(-RX+.12, .02, -RZ+.12), new THREE.Vector3(RX-.12, H-.02, RZ-.12), SUN, 'y', H + WELL,
+  new THREE.Vector4(-SKY_X, SKY_X, -SKY_Z, SKY_Z), new THREE.Vector2(6, 2), 0xffdcae, .028);
+{
+  const kx = SUN.x/SUN.y, kz = SUN.z/SUN.y; // déplacement horizontal du soleil par mètre de hauteur
+  // paroi nord (z = -SKY_Z) et paroi est (x = SKY_X), frappées par le soleil ; ombre oblique des montants
+  const add = (w, k, x, z, ry, n) => {
+    const t = projected(w, WELL, 220, blurred => {
+      blurred('rgba(255,216,160,1)', .012, q => {
+        q.beginPath(); q.rect(0, .05, w, WELL); q.fill();
+        q.globalCompositeOperation = 'destination-out';
+        for(let i=0;i<=n;i++){ const x0 = i*w/n; q.beginPath(); q.moveTo(x0-.03, 0); q.lineTo(x0+.03, 0); q.lineTo(x0+.03+k*WELL, WELL); q.lineTo(x0-.03+k*WELL, WELL); q.fill(); }
+      });
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, WELL), new THREE.MeshBasicMaterial({map:t, transparent:true, opacity:.1, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
+    m.position.set(x, H + WELL/2, z); m.rotation.y = ry; scene.add(m);
+  };
+  add(SKY_X*2, -kx, 0, -SKY_Z+.004, 0, 6);
+  add(SKY_Z*2, -kz, SKY_X-.004, 0, -Math.PI/2, 2);
+  // reflets lumineux du verre : lisière claire sous chaque montant
+  const edge = new THREE.MeshBasicMaterial({color:0xffe6bf, transparent:true, opacity:.35, blending:THREE.AdditiveBlending, depthWrite:false, fog:false});
+  for(let i=0;i<=6;i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(.008, SKY_Z*2), edge); m.rotation.y = Math.PI/2; m.rotation.order = 'YXZ'; m.position.set(-SKY_X + i*SKY_X/3 + (i === 6 ? -.027 : .027), H + WELL - .06, 0); m.rotation.set(Math.PI/2, 0, 0); scene.add(m); }
 }
 
 // Rails d'éclairage
@@ -445,25 +576,39 @@ for(const [x,z] of BENCHES){
   flat(WX1-WX0, T+.06, (WX0+WX1)/2, WY0, z1+T/2-.03, false, new THREE.MeshStandardMaterial({color:0xe6e1d8, roughness:.7}));
   for(const x of [WX0+.03, (WX0+WX1)/2, WX1-.03]){ const b = new THREE.Mesh(new THREE.BoxGeometry(.05, WY1-WY0, .06), steel); b.position.set(x, (WY0+WY1)/2, z1+T*.6); scene.add(b); }
   for(const y of [WY0+.03, WY1-.03]){ const b = new THREE.Mesh(new THREE.BoxGeometry(WX1-WX0, .05, .06), steel); b.position.set((WX0+WX1)/2, y, z1+T*.6); scene.add(b); }
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(WX1-WX0, WY1-WY0), new THREE.MeshStandardMaterial({color:0xdfeef2, transparent:true, opacity:.08, roughness:.05, depthWrite:false}));
-  glass.position.set((WX0+WX1)/2, (WY0+WY1)/2, z1+T*.6); glass.rotation.y = Math.PI; scene.add(glass);
+  glassPane(WX1-WX0, WY1-WY0, new THREE.Vector3((WX0+WX1)/2, (WY0+WY1)/2, z1+T*.6), new THREE.Euler(0, Math.PI, 0), new THREE.Vector3(0,0,-1),
+    p => p.z > -RZ && p.z < z1, {f0:.27, f1:.6, sheen:.2, tint:0xfff0da});
   // vue sur la rue par la fenêtre (photo, légèrement floutée comme une profondeur de champ)
-  const street = new THREE.Mesh(new THREE.PlaneGeometry(15, 10), new THREE.MeshBasicMaterial({color:0x777777, fog:false, toneMapped:false}));
-  street.position.set(cx, 2.6, z1 + 4); street.rotation.y = Math.PI; scene.add(street);
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(45, 10), new THREE.MeshBasicMaterial({color:0x777777, fog:false, toneMapped:false}));
+  street.position.set(cx, 2.6, z1 + 4); street.rotation.y = Math.PI; scene.add(street); NO_REFLECT.push(street);
   new THREE.TextureLoader().load('assets/galerie/rue.jpg', t => {
     t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso;
+    t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.x = 3; t.offset.x = -1; // rue prolongée en miroir de chaque côté
     street.material.map = t; street.material.color.set(0xffffff); street.material.needsUpdate = true;
   });
   // lumière du jour qui entre par la fenêtre
   const pl = new THREE.PointLight(0xffd9a8, .9, 9, 2); pl.position.set(cx, 2.1, z1 - .8); scene.add(pl);
-  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 256;
-  const pg = pc.getContext('2d'); pg.filter = 'blur(8px)';
-  const pgr = pg.createLinearGradient(0, 0, 0, 256); pgr.addColorStop(0, 'rgba(255,214,160,1)'); pgr.addColorStop(1, 'rgba(255,214,160,0)');
-  pg.fillStyle = pgr; pg.fillRect(20, 10, 472, 236);
-  pg.globalCompositeOperation = 'destination-out'; pg.fillRect(252, 0, 8, 256);
-  const pt = new THREE.CanvasTexture(pc); pt.encoding = THREE.sRGBEncoding;
-  const patch = flat(WX1-WX0+.3, 2.6, (WX0+WX1)/2, .004, z1 - 1.3, false, new THREE.MeshBasicMaterial({map:pt, transparent:true, opacity:.28, blending:THREE.AdditiveBlending, depthWrite:false}));
-  patch.rotation.z = Math.PI;
+  // soleil projeté au sol : deux carreaux, ombre du montant et du feuillage de la rue
+  const WW = WX1-WX0, PW = WW + .8, PD = 3, K = .95; // K : avancée au sol par mètre de hauteur (même angle que l'ombre du banc)
+  const zG = z1 + T*.6, zNear = zG - WY0*K, zFar = zG - WY1*K; // limites de la tache
+  let sd = 11; const rn = () => (sd = (sd*16807) % 2147483647) / 2147483647;
+  const leaves = (q, x, y, r, count, size) => { for(let i=0;i<count;i++){ const an = rn()*6.283, d = Math.sqrt(rn())*r, l = size*(.6+rn()*.8); q.beginPath(); q.ellipse(x+Math.cos(an)*d*1.25, y+Math.sin(an)*d, l, l*.42, rn()*3.14, 0, 6.3); q.fill(); } };
+  const lit = projected(PW, PD, 200, blurred => {
+    // haut du dessin = loin de la fenêtre (pénombre plus large), bas = près de la fenêtre
+    const y0 = .3, y1 = y0 + (zNear - zFar), x0 = .4, xm = PW/2;
+    blurred('rgba(255,212,155,1)', .03, q => { q.fillRect(x0+.05, y0, WW/2-.08, y1-y0); q.fillRect(xm+.03, y0, WW/2-.08, y1-y0); });
+    blurred('rgba(0,0,0,.62)', .035, q => { leaves(q, x0+.7, y0+.45, .75, 90, .085); leaves(q, x0+WW-.75, y0+.75, .8, 100, .085);
+      q.lineWidth = .05; q.beginPath(); q.moveTo(x0+WW-.35, y1+.2); q.quadraticCurveTo(x0+WW-.5, y0+1.3, x0+WW-.8, y0+.7); q.stroke(); });
+    blurred('rgba(0,0,0,.4)', .012, q => { leaves(q, x0+1, y0+1.05, .5, 40, .05); leaves(q, xm+.6, y0+1.3, .55, 45, .05); });
+  });
+  const patch = flat(PW, PD, (WX0+WX1)/2, .001, zFar - .3 + PD/2, false, new THREE.MeshBasicMaterial({map:lit, transparent:true, opacity:.25, blending:THREE.AdditiveBlending, depthWrite:false}));
+  patch.renderOrder = 1;
+  // soleil sur la tablette et le côté de l'embrasure
+  const sill = projected(WW, T, 200, blurred => blurred('rgba(255,222,176,1)', .012, q => { q.fillRect(.06, 0, WW/2-.1, T); q.fillRect(WW/2+.04, 0, WW/2-.1, T); }));
+  flat(WW, T, (WX0+WX1)/2, WY0+.003, z1+T/2-.04, false, new THREE.MeshBasicMaterial({map:sill, transparent:true, opacity:.06, blending:THREE.AdditiveBlending, depthWrite:false}));
+  // rayons dans l'air de la salle
+  lightShafts(new THREE.Vector3(x0+.1, .02, z0+.1), new THREE.Vector3(x1-.1, H-.02, z1-.02), new THREE.Vector3(0, 1, K).normalize(), 'z', zG,
+    new THREE.Vector4(WX0, WX1, WY0, WY1), new THREE.Vector2(2, 1), 0xffdfb4, .05);
   // rail et spot sur le mur ouest
   { const r = new THREE.Mesh(new THREE.BoxGeometry(W-1, .04, .05), railMat); r.position.set(cx, H-.03, cz); scene.add(r); }
   const s2 = new THREE.SpotLight(0xffeed4, 1.2, 7, .6, .8, 1.3);
@@ -963,6 +1108,7 @@ function frame(now){
   cam.position.set(S.x, EYE, S.z);
   cam.rotation.set(S.pitch, S.yaw, 0);
   if(S.entered) findFocus();
+  renderReflections(now);
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
