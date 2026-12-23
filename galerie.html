@@ -372,8 +372,16 @@ for(const z of [-(RZ-1.5), RZ-1.5]){ const r = new THREE.Mesh(new THREE.BoxGeome
 // Bancs
 const benchMat = new THREE.MeshStandardMaterial({color:0x3a3632, roughness:.6});
 const BENCHES = [[0,0],[-3.5,8.4]];
+// dessus des bancs : même béton ciré que le sol, à la même échelle (3,5 m par motif) sur chaque face
+const benchTex = floorTex(); benchTex.repeat.set(1, 1);
+const benchTopMat = new THREE.MeshStandardMaterial({map:benchTex, roughness:.6, metalness:0, color:0xe6f0ff});
+const benchTopGeo = new THREE.BoxGeometry(2.2,.08,.55);
+{
+  const uv = benchTopGeo.attributes.uv, faces = [[.55,.08],[.55,.08],[2.2,.55],[2.2,.55],[2.2,.08],[2.2,.08]];
+  for(let i=0;i<uv.count;i++){ const [fw, fh] = faces[i>>2]; uv.setXY(i, .2 + uv.getX(i)*fw/3.5, .4 + uv.getY(i)*fh/3.5); }
+}
 for(const [x,z] of BENCHES){
-  const top = new THREE.Mesh(new THREE.BoxGeometry(2.2,.08,.55), new THREE.MeshStandardMaterial({color:0xb98d5e, roughness:.6}));
+  const top = new THREE.Mesh(benchTopGeo, benchTopMat);
   top.position.set(x,.46,z); scene.add(top);
   for(const dx of [-.95,.95]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.08,.42,.5), benchMat); l.position.set(x+dx,.21,z); scene.add(l); }
 }
