@@ -77,3 +77,20 @@ Pour l'utiliser : dans GitHub, allez dans **Settings**, puis **Pages**, puis **C
 - **Aucune maintenance** : le site n'est fait que de fichiers (HTML, CSS, JavaScript, JSON, images). Il n'y a ni extension ni logiciel serveur à mettre à jour.
 - **Si un jour Pages CMS disparaissait**, votre site resterait en ligne. Vous pourriez toujours modifier `data/oeuvres.json` directement sur GitHub, avec le bouton crayon.
 - GitHub garde l'historique de chaque modification. Une erreur peut donc toujours être annulée.
+
+---
+
+## Galerie virtuelle en 3D
+
+Le bouton **Galerie virtuelle** de l'en-tête ouvre `galerie.html` : une visite en 3D où l'on se promène entre les toiles, avec un cartel à côté de chacune.
+
+**Rien à faire pour la mettre à jour.** La galerie lit les mêmes données que le site (`data/oeuvres.json` et `data/site.json`) :
+- une toile ajoutée dans **Œuvres** apparaît sur les murs ;
+- une toile supprimée, ou dont la case **Visible sur le site** est décochée, disparaît ;
+- l'ordre de la liste est l'ordre de la visite guidée, et les toiles se répartissent seules sur les murs ;
+- le titre, la technique, les dimensions, le statut et le prix (s'il est affiché) suivent ce que vous saisissez ;
+- le nom, l'accroche, la citation et le texte de la première série forment le texte mural de l'entrée.
+
+Les murs des deux salles accueillent une quinzaine de grands formats (100 × 100 cm), davantage pour des petits formats.
+
+Les images propres à la galerie (sol, vue sur la rue) sont dans `assets/galerie/`.

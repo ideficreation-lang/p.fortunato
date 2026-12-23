@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galerie virtuelle</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f1ea;--dim:#b9b3a8;--panel:rgba(22,20,18,.78);--acc:#c8102e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1816;color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#c:active{cursor:grabbing}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.glass{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px}
+
+#intro{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(rgba(20,18,16,.25),rgba(20,18,16,.82));z-index:20;transition:opacity .6s}
+#intro.gone{opacity:0;pointer-events:none}
+#intro .box{max-width:560px;padding:34px 30px;text-align:left}
+#intro h1{font-weight:300;font-size:clamp(36px,7vw,54px);line-height:1.05;margin:0 0 6px}
+#intro .sub{color:var(--dim);margin:0 0 22px;font-size:17px}
+#intro ul{margin:0 0 26px;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+#intro li{display:flex;gap:12px}
+#intro li b{flex:none;width:118px;font-weight:500}
+#enter{background:var(--ink);color:#1a1816;font-weight:500;padding:13px 26px;border-radius:999px;min-height:48px;font-size:16px}
+#enter:disabled{opacity:.55;cursor:wait}
+#prog{margin-left:14px;color:var(--dim);font-size:14px}
+
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;z-index:5;pointer-events:none}
+#top>*{pointer-events:auto}
+#brand{padding:10px 16px;font-size:15px;color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+#brand:hover{background:rgba(22,20,18,.92)}
+#tools{display:flex;gap:8px}
+#tools button{padding:10px 14px;min-height:44px;font-size:14px}
+
+#tour{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;z-index:5;max-width:calc(100% - 24px)}
+#tour button{min-width:44px;min-height:44px;border-radius:10px;font-size:20px}
+#tour button:hover{background:rgba(255,255,255,.1)}
+#tname{padding:0 10px;text-align:center;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:min(240px,40vw)}
+#tname small{display:block;color:var(--dim);font-size:13px}
+
+#pad{position:fixed;left:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px;padding:6px;z-index:5}
+#pad button{border-radius:10px;font-size:18px;user-select:none;-webkit-user-select:none;touch-action:none}
+#pad button:active,#pad button.on{background:rgba(255,255,255,.18)}
+#pad .f{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .b{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+
+#card{position:fixed;right:14px;bottom:14px;width:300px;background:#fbfaf7;color:#1c1a17;border-radius:4px;padding:18px 20px 16px;z-index:6;box-shadow:0 10px 40px rgba(0,0,0,.35);transform:translateY(16px);opacity:0;pointer-events:none;transition:.35s}
+#card.on{transform:none;opacity:1;pointer-events:auto}
+#card h2{font-size:21px;font-style:italic;font-weight:500;line-height:1.2;margin:0 0 2px}
+#card .who{color:#6b655c;font-size:14px;margin:0 0 10px}
+#card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
+#card dt{color:#6b655c}#card dd{margin:0}
+#card .price{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid #e3dfd7}
+#card .price b{font-size:19px;font-weight:500}
+#card .st{font-size:13px;display:flex;align-items:center;gap:6px}
+#card .st i{width:9px;height:9px;border-radius:50%;background:#2f8a4a;display:inline-block}
+#card .st.sold i{background:var(--acc)}
+#card .st.res i{background:#d98a1c}
+#card .st.none i{display:none}
+#card .act{display:flex;gap:8px;margin-top:12px}
+#card .act button{flex:1;min-height:44px;border:1px solid #cfc9be;border-radius:8px;font-size:14px;color:#1c1a17}
+#card .act button:hover{background:#efece6}
+
+#hint{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:8px 14px;font-size:14px;z-index:5;transition:opacity .5s;white-space:nowrap}
+#hint.gone{opacity:0}
+
+@media(max-width:760px){
+  #card{left:12px;right:12px;width:auto;bottom:84px;padding:14px 16px}
+  #card dl{font-size:13px}
+  #card .act{display:none}
+  #pad{bottom:84px;left:auto;right:12px;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px)}
+  #pad.hide{display:none}
+  .t{display:none}
+  body.cardon #pad{display:none}
+  #hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){#intro,#card,#hint{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Salle d'exposition en 3D"></canvas>
+
+<div id="intro">
+  <div class="box glass">
+    <h1 id="iName">&nbsp;</h1>
+    <p class="sub" data-i="sub">Galerie virtuelle</p>
+    <ul>
+      <li><b data-i="look"></b><span data-i="lookT"></span></li>
+      <li><b data-i="move"></b><span data-i="moveT"></span></li>
+      <li><b data-i="near"></b><span data-i="nearT"></span></li>
+      <li><b data-i="tour"></b><span data-i="tourT"></span></li>
+    </ul>
+    <button id="enter" disabled data-i="enter">Entrer dans la galerie</button><span id="prog" data-i="loading">Chargement des œuvres…</span>
+  </div>
+</div>
+
+<div id="top">
+  <a id="brand" class="glass" href="./" data-i="back">← Retour au site</a>
+  <div id="tools">
+    <button id="home" class="glass" data-i="home">Vue d'ensemble</button>
+    <button id="snd" class="glass" aria-pressed="true">Couper le son</button>
+    <button id="fs" class="glass t" data-i="fs">Plein écran</button>
+  </div>
+</div>
+
+<div id="hint" class="glass gone" data-i="hint">Cliquez sur une toile pour vous en approcher</div>
+
+<div id="pad" class="glass" aria-label="Déplacement">
+  <button class="f" data-k="f" aria-label="Avancer">▲</button>
+  <button class="l" data-k="tl" aria-label="Tourner à gauche">↺</button>
+  <button class="b" data-k="b" aria-label="Reculer">▼</button>
+  <button class="r" data-k="tr" aria-label="Tourner à droite">↻</button>
+</div>
+
+<div id="tour" class="glass">
+  <button id="prev" aria-label="Œuvre précédente">‹</button>
+  <div id="tname">&nbsp;<small>&nbsp;</small></div>
+  <button id="next" aria-label="Œuvre suivante">›</button>
+</div>
+
+<aside id="card" aria-live="polite">
+  <h2 id="cT"></h2>
+  <p class="who" id="cW"></p>
+  <dl>
+    <dt data-i="tech">Technique</dt><dd id="cTe"></dd>
+    <dt data-i="dims">Dimensions</dt><dd id="cD"></dd>
+    <dt id="cPl" data-i="prec">Précisions</dt><dd id="cP"></dd>
+    <dt data-i="serie">Série</dt><dd id="cS"></dd>
+  </dl>
+  <div class="price"><b id="cPr"></b><span class="st" id="cSt"><i></i><span></span></span></div>
+  <div class="act"><button id="near" data-i="seeNear">Voir de près</button><button id="back" data-i="stepBack">Reculer</button></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// Les œuvres et les textes viennent de data/oeuvres.json et data/site.json, modifiés depuis Pages CMS :
+// chaque ajout, suppression ou modification d'une toile apparaît ici au chargement suivant.
+let WORKS = [], SITE = {}, ARTIST = '';
+let LANG = 'fr';
+try{ LANG = localStorage.getItem('lang') || ''; }catch(e){}
+if(!['fr','en'].includes(LANG)) LANG = /^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en';
+const UI = {
+  fr:{sub:'Galerie virtuelle', look:'Regarder', lookT:'Glisser avec la souris ou le doigt', move:'Se déplacer', moveT:"Flèches, ZQSD ou WASD, molette, ou les boutons à l'écran",
+      near:"S'approcher", nearT:'Cliquer sur une toile ; cliquer à nouveau pour le détail', tour:'Visite guidée', tourT:'Boutons ‹ › en bas, ou touches N et P',
+      enter:'Entrer dans la galerie', loading:'Chargement des œuvres…', ready:'Prêt', back:'← Retour au site', home:"Vue d'ensemble", mute:'Couper le son', unmute:'Activer le son',
+      fs:'Plein écran', hint:'Cliquez sur une toile pour vous en approcher', path:'Parcours', works:'œuvres', tech:'Technique', dims:'Dimensions', prec:'Précisions', serie:'Série',
+      seeNear:'Voir de près', stepBack:'Reculer', onreq:'Prix sur demande', err:"Les œuvres n'ont pas pu être chargées.",
+      st:{"Disponible":"Disponible","Réservé":"Réservé","Vendu":"Vendu","En cours":"En cours d'achèvement","Collection de l'artiste":"Collection de l'artiste"}},
+  en:{sub:'Virtual gallery', look:'Look around', lookT:'Drag with the mouse or a finger', move:'Move', moveT:'Arrow keys, WASD, mouse wheel or the on-screen buttons',
+      near:'Get closer', nearT:'Click a painting; click again for a close-up', tour:'Guided tour', tourT:'‹ › buttons at the bottom, or the N and P keys',
+      enter:'Enter the gallery', loading:'Loading the works…', ready:'Ready', back:'← Back to the site', home:'Overview', mute:'Mute', unmute:'Sound on',
+      fs:'Full screen', hint:'Click a painting to walk up to it', path:'Tour', works:'works', tech:'Medium', dims:'Dimensions', prec:'Details', serie:'Series',
+      seeNear:'Close-up', stepBack:'Step back', onreq:'Price on request', err:'The works could not be loaded.',
+      st:{"Disponible":"Available","Réservé":"Reserved","Vendu":"Sold","En cours":"Work in progress","Collection de l'artiste":"Artist's collection"}},
+}[LANG];
+document.documentElement.lang = LANG;
+document.querySelectorAll('[data-i]').forEach(e => { if(UI[e.dataset.i]) e.textContent = UI[e.dataset.i]; });
+const L = (o, k) => (LANG === 'en' && o && o[k + '_en']) ? o[k + '_en'] : (o ? o[k] || '' : '');
+const src = p => String(p || '').replace(/^\/+/, '');
+// le cadre est le même pour toutes les toiles : on n'affiche pas cette précision sur le cartel
+const FRAME_NOTE = /^(caisse am[ée]ricaine|floater frame)$/i;
+function toWork(o){
+  const w = +o.largeur || 0, h = +o.hauteur || 0;
+  const p = L(o, 'precisions');
+  return {t:o.titre, a:o.annee || '', s:o.serie || '', sName:serieName(o.serie), tech:L(o, 'technique'),
+    w, h, p: FRAME_NOTE.test(p.trim()) ? '' : p, img:src(o.image), st:o.statut || '', prix:o.prix, show:!!o.afficher_prix};
+}
+function serieName(nom){ const s = (SITE.series || []).find(x => x.nom === nom); return s ? L(s, 'nom') : (nom || ''); }
+const money = n => new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'fr-FR', {style:'currency', currency:'EUR', maximumFractionDigits:0}).format(n);
+const stText = w => UI.st[w.st] || w.st;
+// même règle que sur le site : prix affiché seulement si coché dans l'administration
+function priceText(w){
+  if(w.st === 'Vendu' || w.st === "Collection de l'artiste") return stText(w);
+  if(w.show && w.prix) return money(w.prix);
+  return L(SITE, 'mention_prix') || UI.onreq;
+}
+const stColor = w => w.st === 'Vendu' ? '#c8102e' : w.st === 'Réservé' ? '#d98a1c' : w.st === 'Disponible' ? '#2f8a4a' : '';
+// Salle : x de -RX à RX, z de -RZ à RZ
+const RX = 7, RZ = 4.5, H = 3.4, EYE = 1.6, CY = 1.55;
+
+const $ = id => document.getElementById(id);
+const dims = w => (w.w && w.h) ? `${w.w} × ${w.h} cm` : '';
+
+// --- Rendu ---
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd9d2c7);
+scene.fog = new THREE.Fog(0xd9d2c7, 12, 24);
+const cam = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
+cam.rotation.order = 'YXZ';
+const aniso = renderer.capabilities.getMaxAnisotropy();
+
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w,h,false);
+  cam.aspect = w/h;
+  cam.fov = w < h ? 62 : 48;
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// Lumières
+scene.add(new THREE.HemisphereLight(0xffe9cc, 0x6f6a64, 0.5));
+scene.add(new THREE.AmbientLight(0xffeedb, 0.1));
+
+// Sol en béton ciré taupe (photo fournie), répété en miroir pour éviter les raccords visibles
+const FLOOR_IMG = new Image();
+const floorTexs = [];
+FLOOR_IMG.onload = () => floorTexs.forEach(({t, g}) => { g.drawImage(FLOOR_IMG, 0, 0, 1024, 1024); t.needsUpdate = true; });
+FLOOR_IMG.src = 'assets/galerie/sol-taupe.jpg';
+function floorTex(){
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#988c7d'; g.fillRect(0, 0, 1024, 1024); // teinte moyenne en attendant l'image
+  if(FLOOR_IMG.complete && FLOOR_IMG.naturalWidth) g.drawImage(FLOOR_IMG, 0, 0, 1024, 1024);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(RX*2/3.5, RZ*2/3.5);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso;
+  floorTexs.push({t, g});
+  return t;
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(RX*2, RZ*2),
+  new THREE.MeshStandardMaterial({map:floorTex(), roughness:.6, metalness:0, color:0xe6f0ff}));
+floor.rotation.x = -Math.PI/2; scene.add(floor);
+
+const wallMat = new THREE.MeshStandardMaterial({color:0xeee8de, roughness:.95});
+function wall(w, x, z, ry){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H, Math.ceil(w*3), 12), wallMat);
+  m.position.set(x, H/2, z); m.rotation.y = ry; scene.add(m);
+  const sk = new THREE.Mesh(new THREE.BoxGeometry(w, .09, .015), new THREE.MeshStandardMaterial({color:0xd9d5cd, roughness:.8}));
+  sk.position.set(x, .045, z); sk.rotation.y = ry; sk.translateZ(.008); scene.add(sk);
+}
+wall(RX*2, 0, -RZ, 0);
+// Ouverture vers la salle voisine (mur sud) et salles annexes
+const T = .25, DX0 = -6.3, DX1 = -3.3, DH = 2.8;           // épaisseur des murs, baie
+const R2 = {x0:-7, x1:0, z0:RZ+T, z1:RZ+T+6};               // seconde salle
+const SK_MAT = new THREE.MeshStandardMaterial({color:0xd9d5cd, roughness:.8});
+// pan de mur entre a0 et a1 (le long de x si alongX, sinon le long de z), de y0 à y1
+function seg(a0, a1, y0, y1, c, ry, alongX, skirt = true, mat = wallMat){
+  const w = a1 - a0, h = y1 - y0;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h, Math.max(1, Math.ceil(w*3)), Math.max(1, Math.ceil(h*3))), mat);
+  m.position.set(alongX ? (a0+a1)/2 : c, (y0+y1)/2, alongX ? c : (a0+a1)/2);
+  m.rotation.y = ry; scene.add(m);
+  if(skirt && y0 === 0){
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(w, .09, .015), SK_MAT);
+    sk.position.set(m.position.x, .045, m.position.z); sk.rotation.y = ry; sk.translateZ(.008); scene.add(sk);
+  }
+}
+function flat(w, d, x, y, z, down, mat){ // sol (down=false) ou plafond / intrados (down=true)
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+  m.rotation.x = down ? Math.PI/2 : -Math.PI/2; m.position.set(x, y, z); scene.add(m); return m;
+}
+seg(-RX, DX0, 0, H, RZ, Math.PI, true); seg(DX1, RX, 0, H, RZ, Math.PI, true);
+seg(DX0, DX1, DH, H, RZ, Math.PI, true);
+
+wall(RZ*2, -RX, 0, Math.PI/2); wall(RZ*2, RX, 0, -Math.PI/2);
+// Plafond percé d'une verrière centrale
+const SKY_X = 4.5, SKY_Z = 1.8, WELL = .55; // demi-largeurs de l'ouverture, hauteur du puits de lumière
+const ceilMat = new THREE.MeshStandardMaterial({color:0xfbfaf8, roughness:1, emissive:0x1c1a17});
+function ceilPiece(w, d, x, z){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilMat);
+  m.rotation.x = Math.PI/2; m.position.set(x, H, z); scene.add(m);
+}
+ceilPiece(RX*2, RZ-SKY_Z, 0, -(RZ+SKY_Z)/2);
+ceilPiece(RX*2, RZ-SKY_Z, 0, (RZ+SKY_Z)/2);
+ceilPiece(RX-SKY_X, SKY_Z*2, -(RX+SKY_X)/2, 0);
+ceilPiece(RX-SKY_X, SKY_Z*2, (RX+SKY_X)/2, 0);
+{ // parois du puits de lumière
+  const wm = new THREE.MeshStandardMaterial({color:0xf6f1e8, roughness:1, emissive:0x2a2218, side:THREE.DoubleSide});
+  for(const [w, x, z, ry] of [[SKY_X*2, 0, -SKY_Z, 0],[SKY_X*2, 0, SKY_Z, 0],[SKY_Z*2, -SKY_X, 0, Math.PI/2],[SKY_Z*2, SKY_X, 0, Math.PI/2]]){
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, WELL), wm);
+    m.position.set(x, H + WELL/2, z); m.rotation.y = ry; scene.add(m);
+  }
+}
+// Ciel de fin d'après-midi vu à travers le verre
+function skyTex(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 1024, 512);
+  gr.addColorStop(0, '#7fb3e3'); gr.addColorStop(.6, '#cfe0ec'); gr.addColorStop(1, '#ffd49a');
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+  let seed = 3; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  for(let k=0;k<26;k++){
+    const x = rnd()*1024, y = rnd()*512, r = 40 + rnd()*110;
+    const cg = g.createRadialGradient(x, y, 0, x, y, r);
+    cg.addColorStop(0, 'rgba(255,248,238,.55)'); cg.addColorStop(1, 'rgba(255,248,238,0)');
+    g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, r*1.8, r*.7, 0, 0, 7); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+{
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshBasicMaterial({map:skyTex(), fog:false, toneMapped:false}));
+  sky.rotation.x = Math.PI/2; sky.position.y = H + 6; scene.add(sky);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(SKY_X*2, SKY_Z*2),
+    new THREE.MeshStandardMaterial({color:0xdfeef2, transparent:true, opacity:.07, roughness:.05, metalness:.1, depthWrite:false}));
+  glass.rotation.x = Math.PI/2; glass.position.y = H + WELL; scene.add(glass);
+  // montants en acier de la verrière
+  const steel = new THREE.MeshStandardMaterial({color:0x2b2a28, roughness:.5, metalness:.4});
+  for(let x = -SKY_X; x <= SKY_X + .01; x += SKY_X*2/6){
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.05, .09, SKY_Z*2), steel); b.position.set(x, H + WELL - .03, 0); scene.add(b);
+  }
+  for(let z = -SKY_Z; z <= SKY_Z + .01; z += SKY_Z){
+    const b = new THREE.Mesh(new THREE.BoxGeometry(SKY_X*2, .07, .04), steel); b.position.set(0, H + WELL - .03, z); scene.add(b);
+  }
+}
+// Lumière naturelle : soleil chaud et rasant, qui entre par la verrière
+const SUN = new THREE.Vector3(-4, 10, 3).normalize();
+{
+  const sun = new THREE.DirectionalLight(0xffdcae, .42);
+  sun.position.copy(SUN).multiplyScalar(20); scene.add(sun);
+  // tache de soleil au sol, avec l'ombre des montants
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 480;
+  const g = c.getContext('2d');
+  g.filter = 'blur(6px)';
+  g.fillStyle = 'rgba(255,214,160,1)'; g.fillRect(30, 30, 1140, 420);
+  g.fillStyle = 'rgba(0,0,0,1)'; g.globalCompositeOperation = 'destination-out';
+  for(let i=1;i<6;i++) g.fillRect(30 + i*1140/6 - 4, 30, 8, 420);
+  g.fillRect(30, 240 - 4, 1140, 8);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(SKY_X*2 + .5, SKY_Z*2 + .2),
+    new THREE.MeshBasicMaterial({map:t, transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false}));
+  const drop = H + WELL;
+  patch.rotation.x = -Math.PI/2;
+  patch.position.set(-SUN.x/SUN.y*drop, .004, -SUN.z/SUN.y*drop);
+  scene.add(patch);
+}
+
+// Rails d'éclairage
+const railMat = new THREE.MeshStandardMaterial({color:0x2b2a28, roughness:.5, metalness:.4});
+for(const z of [-(RZ-1.5), RZ-1.5]){ const r = new THREE.Mesh(new THREE.BoxGeometry(RX*2-1, .04, .05), railMat); r.position.set(0, H-.03, z); scene.add(r); }
+{ const r = new THREE.Mesh(new THREE.BoxGeometry(.05, .04, RZ*2-1), railMat); r.position.set(RX-1.5, H-.03, 0); scene.add(r); }
+
+// Bancs
+const benchMat = new THREE.MeshStandardMaterial({color:0x3a3632, roughness:.6});
+const BENCHES = [[0,0],[-3.5,8.4]];
+for(const [x,z] of BENCHES){
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.2,.08,.55), new THREE.MeshStandardMaterial({color:0xb98d5e, roughness:.6}));
+  top.position.set(x,.46,z); scene.add(top);
+  for(const dx of [-.95,.95]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.08,.42,.5), benchMat); l.position.set(x+dx,.21,z); scene.add(l); }
+}
+
+// --- Seconde salle, visible et accessible par la baie ---
+{
+  const {x0, x1, z0, z1} = R2, cx = (x0+x1)/2, cz = (z0+z1)/2, W = x1-x0, D = z1-z0;
+  // tableau de la baie (épaisseur du mur)
+  seg(RZ, z0, 0, DH, DX0, Math.PI/2, false, false); seg(RZ, z0, 0, DH, DX1, -Math.PI/2, false, false);
+  flat(DX1-DX0, T, (DX0+DX1)/2, DH, RZ+T/2, true, wallMat);
+  const fl = floorTex(); fl.repeat.set(W/3.5, (D+T)/3.5);
+  flat(W, D+T, cx, 0, (RZ+z1)/2, false, new THREE.MeshStandardMaterial({map:fl, roughness:.6, color:0xe6f0ff}));
+  flat(W, D, cx, H, cz, true, ceilMat);
+  // murs : nord (avec la baie), ouest, est (ouverture vers une autre salle), sud (fenêtre sur jardin)
+  seg(x0, DX0, 0, H, z0, 0, true); seg(DX1, x1, 0, H, z0, 0, true); seg(DX0, DX1, DH, H, z0, 0, true);
+  seg(z0, z1, 0, H, x0, Math.PI/2, false);
+  const OZ0 = 6.6, OZ1 = 8.6;
+  seg(z0, OZ0, 0, H, x1, -Math.PI/2, false); seg(OZ1, z1, 0, H, x1, -Math.PI/2, false); seg(OZ0, OZ1, DH, H, x1, -Math.PI/2, false);
+  const WX0 = -5.6, WX1 = -1.4, WY0 = .5, WY1 = 2.9;
+  seg(x0, WX0, 0, H, z1, Math.PI, true); seg(WX1, x1, 0, H, z1, Math.PI, true);
+  seg(WX0, WX1, 0, WY0, z1, Math.PI, true); seg(WX0, WX1, WY1, H, z1, Math.PI, true, false);
+  // fenêtre : embrasure, menuiserie acier, vitre
+  const steel = new THREE.MeshStandardMaterial({color:0x2b2a28, roughness:.5, metalness:.4});
+  seg(z1, z1+T, WY0, WY1, WX0, Math.PI/2, false, false); seg(z1, z1+T, WY0, WY1, WX1, -Math.PI/2, false, false);
+  flat(WX1-WX0, T, (WX0+WX1)/2, WY1, z1+T/2, true, wallMat);
+  flat(WX1-WX0, T+.06, (WX0+WX1)/2, WY0, z1+T/2-.03, false, new THREE.MeshStandardMaterial({color:0xe6e1d8, roughness:.7}));
+  for(const x of [WX0+.03, (WX0+WX1)/2, WX1-.03]){ const b = new THREE.Mesh(new THREE.BoxGeometry(.05, WY1-WY0, .06), steel); b.position.set(x, (WY0+WY1)/2, z1+T*.6); scene.add(b); }
+  for(const y of [WY0+.03, WY1-.03]){ const b = new THREE.Mesh(new THREE.BoxGeometry(WX1-WX0, .05, .06), steel); b.position.set((WX0+WX1)/2, y, z1+T*.6); scene.add(b); }
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(WX1-WX0, WY1-WY0), new THREE.MeshStandardMaterial({color:0xdfeef2, transparent:true, opacity:.08, roughness:.05, depthWrite:false}));
+  glass.position.set((WX0+WX1)/2, (WY0+WY1)/2, z1+T*.6); glass.rotation.y = Math.PI; scene.add(glass);
+  // vue sur la rue par la fenêtre (photo, légèrement floutée comme une profondeur de champ)
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(15, 10), new THREE.MeshBasicMaterial({color:0x777777, fog:false, toneMapped:false}));
+  street.position.set(cx, 2.6, z1 + 4); street.rotation.y = Math.PI; scene.add(street);
+  new THREE.TextureLoader().load('assets/galerie/rue.jpg', t => {
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso;
+    street.material.map = t; street.material.color.set(0xffffff); street.material.needsUpdate = true;
+  });
+  // lumière du jour qui entre par la fenêtre
+  const pl = new THREE.PointLight(0xffd9a8, .9, 9, 2); pl.position.set(cx, 2.1, z1 - .8); scene.add(pl);
+  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 256;
+  const pg = pc.getContext('2d'); pg.filter = 'blur(8px)';
+  const pgr = pg.createLinearGradient(0, 0, 0, 256); pgr.addColorStop(0, 'rgba(255,214,160,1)'); pgr.addColorStop(1, 'rgba(255,214,160,0)');
+  pg.fillStyle = pgr; pg.fillRect(20, 10, 472, 236);
+  pg.globalCompositeOperation = 'destination-out'; pg.fillRect(252, 0, 8, 256);
+  const pt = new THREE.CanvasTexture(pc); pt.encoding = THREE.sRGBEncoding;
+  const patch = flat(WX1-WX0+.3, 2.6, (WX0+WX1)/2, .004, z1 - 1.3, false, new THREE.MeshBasicMaterial({map:pt, transparent:true, opacity:.28, blending:THREE.AdditiveBlending, depthWrite:false}));
+  patch.rotation.z = Math.PI;
+  // rail et spot sur le mur ouest
+  { const r = new THREE.Mesh(new THREE.BoxGeometry(W-1, .04, .05), railMat); r.position.set(cx, H-.03, cz); scene.add(r); }
+  const s2 = new THREE.SpotLight(0xffeed4, 1.2, 7, .6, .8, 1.3);
+  s2.position.set(x0+1.6, H-.1, cz); s2.target.position.set(x0, 1.6, cz); scene.add(s2, s2.target);
+  // salle suivante, devinée par l'ouverture du mur est
+  const A = {x0:x1+T, x1:x1+T+3.5, z0:5.4, z1:9.8};
+  seg(x1, A.x0, 0, DH, OZ0, 0, true, false); seg(x1, A.x0, 0, DH, OZ1, Math.PI, true, false);
+  flat(T, OZ1-OZ0, x1+T/2, DH, (OZ0+OZ1)/2, true, wallMat);
+  const af = floorTex(); af.repeat.set((A.x1-x1)/3.5, (A.z1-A.z0)/3.5);
+  flat(A.x1-x1, A.z1-A.z0, (x1+A.x1)/2, 0, (A.z0+A.z1)/2, false, new THREE.MeshStandardMaterial({map:af, roughness:.6, color:0xe6f0ff}));
+  flat(A.x1-A.x0, A.z1-A.z0, (A.x0+A.x1)/2, H, (A.z0+A.z1)/2, true, ceilMat);
+  seg(A.z0, A.z1, 0, H, A.x1, -Math.PI/2, false);
+  seg(A.x0, A.x1, 0, H, A.z0, 0, true); seg(A.x0, A.x1, 0, H, A.z1, Math.PI, true);
+  const s3 = new THREE.SpotLight(0xffe6c4, 1.6, 7, .7, .9, 1.2);
+  s3.position.set(A.x0+1.2, H-.1, (A.z0+A.z1)/2); s3.target.position.set(A.x1, 1.4, (A.z0+A.z1)/2); scene.add(s3, s3.target);
+}
+
+// Texte mural à l'entrée (mur ouest)
+function wrap(g, text, x, y, maxW, lh){
+  const words = text.split(' '); let line = '';
+  for(const w of words){
+    const test = line ? line + ' ' + w : w;
+    if(g.measureText(test).width > maxW && line){ g.fillText(line, x, y); y += lh; line = w; }
+    else line = test;
+  }
+  g.fillText(line, x, y); return y + lh;
+}
+function wallText(){
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1200;
+  const g = c.getContext('2d'); g.fillStyle = '#26231f';
+  g.font = '300 230px Jost'; g.fillText(ARTIST, 40, 250);
+  const years = [...new Set(WORKS.map(w => w.a).filter(Boolean))].sort();
+  const sub = [L(SITE, 'accroche'), years.length ? years.join(', ') : ''].filter(Boolean).join(' · ');
+  g.font = '400 82px Jost'; g.fillStyle = '#6a645b'; g.fillText(sub, 50, 390);
+  let y = 500;
+  const quote = L(SITE, 'citation');
+  if(quote){ g.font = 'italic 400 64px Jost'; g.fillStyle = '#26231f'; y = wrap(g, LANG === 'fr' ? `« ${quote} »` : `“${quote}”`, 50, 590, 1700, 86); }
+  const s0 = (SITE.series || []).find(s => WORKS.some(w => w.s === s.nom));
+  const para = s0 ? String(L(s0, 'texte')).split(/\n\s*\n/)[0].trim() : '';
+  if(para){
+    g.font = '400 50px Jost'; g.fillStyle = '#4d4842';
+    const words = para.split(' '); let txt = '';
+    for(const w of words){ if((txt + ' ' + w).length > 230){ txt += '…'; break; } txt = txt ? txt + ' ' + w : w; }
+    wrap(g, txt, 50, y + 50, 1800, 70);
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2*1200/2048), new THREE.MeshStandardMaterial({map:t, transparent:true, roughness:1}));
+  m.position.set(-RX+.01, 1.7, 0); m.rotation.y = Math.PI/2; scene.add(m);
+  const s = new THREE.SpotLight(0xfff1dc, 1.1, 7, .6, .8, 1.4);
+  s.position.set(-RX+1.5, H-.1, 0); s.target.position.set(-RX, 1.8, 0); scene.add(s, s.target);
+}
+
+// Cartel (étiquette) dessiné sur un canvas
+function labelTex(w){
+  const c = document.createElement('canvas'); c.width = 640; c.height = 420;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fdfcfa'; g.fillRect(0,0,640,420);
+  g.fillStyle = '#1c1a17'; g.font = 'italic 500 46px Jost';
+  let y = wrap(g, w.t, 34, 72, 572, 50);
+  g.font = '400 30px Jost'; g.fillStyle = '#5d574f';
+  g.fillText([ARTIST, w.a].filter(Boolean).join(', '), 34, y); y += 50;
+  g.fillStyle = '#1c1a17'; g.font = '400 30px Jost';
+  if(w.tech){ g.fillText(w.tech, 34, y); y += 40; }
+  if(dims(w)){ g.fillText(dims(w), 34, y); y += 40; }
+  if(w.p){ g.fillStyle = '#5d574f'; g.font = 'italic 400 27px Jost'; g.fillText(w.p, 34, y); y += 38; }
+  g.fillStyle = '#e3dfd7'; g.fillRect(34, 336, 572, 2);
+  const price = priceText(w), st = stText(w);
+  g.fillStyle = '#1c1a17'; g.font = '500 34px Jost'; g.fillText(price, 34, 390);
+  if(st && st !== price){
+    g.font = '400 28px Jost'; const tw = g.measureText(st).width;
+    g.fillText(st, 606 - tw, 390);
+    if(stColor(w)){ g.fillStyle = stColor(w); g.beginPath(); g.arc(606 - tw - 20, 380, 9, 0, 7); g.fill(); }
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso;
+  return t;
+}
+
+// Toiles
+const loader = new THREE.TextureLoader();
+const pieces = []; // {w, mesh, center, normal, yaw, view, close}
+let loaded = 0;
+function onLoaded(){
+  loaded++;
+  $('prog').textContent = loaded < WORKS.length ? `${UI.loading.replace('…', '')} ${loaded} / ${WORKS.length}` : UI.ready;
+  if(loaded === WORKS.length){ $('enter').disabled = false; }
+}
+
+// Murs d'accrochage, dans l'ordre de la visite. n : normale vers la salle ; c : milieu ; len : longueur utile.
+// Les toiles s'y répartissent dans l'ordre de l'administration, de gauche à droite pour le visiteur.
+const WALLS = [
+  {n:[0, 1],  c:[0, -RZ],             len:RX*2 - 1.8},          // salle 1, mur nord
+  {n:[-1, 0], c:[RX, 0],              len:RZ*2 - 1.8},          // salle 1, mur est
+  {n:[0, -1], c:[(RX-.9 + DX1+.6)/2, RZ], len:RX-.9 - (DX1+.6)}, // salle 1, mur sud (à côté de la baie)
+  {n:[1, 0],  c:[R2.x0, (R2.z0+.6 + R2.z1-.9)/2], len:R2.z1-.9 - (R2.z0+.6)}, // salle 2, mur ouest
+  {n:[0, 1],  c:[(DX1+.5 + R2.x1-.5)/2, R2.z0], len:R2.x1-.5 - (DX1+.5)},      // salle 2, mur nord
+  {n:[-1, 0], c:[R2.x1, (R2.z0+.4 + 6.3)/2], len:6.3 - (R2.z0+.4)},           // salle 2, mur est (avant l'ouverture)
+  {n:[0, 1],  c:[-RX, 0], len:0},                                              // réserve (inutilisée)
+];
+const LABEL = .48; // cartel et son écart
+const foot = w => Math.max(w.w, w.h, 1) / 100;     // largeur maximale occupée par la toile
+function layout(gap){
+  const slots = []; let wi = 0, group = [];
+  const flush = () => {
+    if(!group.length) return;
+    const W = WALLS[wi], used = group.reduce((a, w) => a + foot(w) + LABEL, 0), extra = (W.len - used) / group.length;
+    const [nx, nz] = W.n, rx = nz, rz = -nx; // vers la droite du visiteur
+    let o = -W.len/2;
+    for(const w of group){
+      const off = o + extra/2 + foot(w)/2;
+      slots.push([W.c[0] + rx*off, W.c[1] + rz*off, nx, nz]);
+      o += foot(w) + LABEL + extra;
+    }
+    group = [];
+  };
+  let room = WALLS[0].len;
+  for(const w of WORKS){
+    const need = foot(w) + LABEL + gap;
+    while(wi < WALLS.length && need > room){ flush(); wi++; room = WALLS[wi] ? WALLS[wi].len : 0; }
+    if(wi >= WALLS.length || !WALLS[wi].len) return null;
+    group.push(w); room -= need;
+  }
+  flush();
+  return slots;
+}
+
+function build(){
+  wallText();
+  const SLOTS = layout(.75) || layout(.3) || layout(.05) || [];
+  WORKS.forEach((w, i) => {
+    if(!SLOTS[i]){ onLoaded(); return; } // trop d'œuvres pour les murs disponibles
+    const [x, z, nx, nz] = SLOTS[i];
+    const grp = new THREE.Group();
+    grp.position.set(x, CY, z);
+    grp.rotation.y = Math.atan2(nx, nz);
+    scene.add(grp);
+    const big = foot(w);
+    const side = new THREE.MeshStandardMaterial({color:0x241d16, roughness:.95});
+    // la face peinte garde les couleurs exactes de la photo : ni spot ni soleil ne la surexposent
+    const front = new THREE.MeshBasicMaterial({color:0xdddddd, toneMapped:false});
+    const depth = w.s === 'Archives' ? .025 : .04;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1,1,depth), [side,side,side,side,front,side]);
+    mesh.scale.set(big, big, 1);
+    mesh.position.z = depth/2 + .012;
+    grp.add(mesh);
+    const frames = new THREE.Group(); grp.add(frames);
+    const piece = {w, i, grp, mesh, frames, depth, normal:new THREE.Vector3(nx,0,nz)};
+    pieces.push(piece);
+    mesh.userData.i = i;
+    loader.load(w.img, tex => {
+      tex.encoding = THREE.sRGBEncoding; tex.anisotropy = aniso;
+      front.map = tex; front.color.set(0xf4f2ef); front.needsUpdate = true;
+      const r = tex.image.width / tex.image.height;
+      const pw = r >= 1 ? big : big*r, ph = r >= 1 ? big/r : big;
+      mesh.scale.set(pw, ph, 1);
+      addFrame(piece, pw, ph);
+      placeLabel(piece, pw, ph);
+      onLoaded();
+    }, undefined, () => { addFrame(piece, big, big); placeLabel(piece, big, big); onLoaded(); });
+
+    const s = new THREE.SpotLight(0xffeed4, 1.3, 6, .4, .7, 1.3);
+    const n = piece.normal;
+    s.position.set(x + n.x*1.5, H-.12, z + n.z*1.5);
+    s.target.position.set(x, CY-.05, z);
+    scene.add(s, s.target);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.22,16), railMat);
+    lamp.position.copy(s.position); lamp.position.y += .02;
+    lamp.lookAt(s.target.position); lamp.rotateX(Math.PI/2);
+    scene.add(lamp);
+  });
+}
+
+// Caisse américaine en bois naturel (chêne clair) pour toutes les toiles
+function woodTex(vertical){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c9a77c'; g.fillRect(0,0,512,64);
+  for(let k=0;k<70;k++){
+    const y = (k*37)%64 + (k%3)*.5, a = .04 + (k%7)*.018;
+    g.strokeStyle = k%4 ? `rgba(120,82,45,${a})` : `rgba(255,236,205,${a})`;
+    g.lineWidth = 1 + (k%3)*.6;
+    g.beginPath(); g.moveTo(0, y);
+    for(let x=0;x<=512;x+=64) g.lineTo(x, y + Math.sin(x*.012 + k)*1.6);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = aniso;
+  if(vertical){ t.center.set(.5,.5); t.rotation = Math.PI/2; }
+  return t;
+}
+const WOOD_H = new THREE.MeshStandardMaterial({map:woodTex(false), roughness:.62});
+const WOOD_V = new THREE.MeshStandardMaterial({map:woodTex(true), roughness:.62});
+const GAP_MAT = new THREE.MeshStandardMaterial({color:0x080605, roughness:1});
+const INNER_MAT = new THREE.MeshStandardMaterial({color:0x100a06, roughness:1});
+// Ombre portée douce du cadre sur le mur (lumière venant d'en haut)
+const SHADOW_TEX = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.shadowColor = 'rgba(0,0,0,.62)'; g.shadowBlur = 22; g.shadowOffsetX = 1000;
+  g.fillRect(36 - 1000, 36, 184, 184);
+  return new THREE.CanvasTexture(c);
+})();
+function addFrame(p, pw, ph){
+  const {frames, depth} = p;
+  const t = .016, d = depth + .022, gap = .014;
+  const W = pw + 2*gap, Hh = ph + 2*gap;
+  // face intérieure (côté toile) de chaque baguette, dans l'ombre : +x,-x,+y,-y
+  const bars = [[W+2*t, t, 0, (Hh+t)/2, WOOD_H, 3],[W+2*t, t, 0, -(Hh+t)/2, WOOD_H, 2],[t, Hh, -(W+t)/2, 0, WOOD_V, 0],[t, Hh, (W+t)/2, 0, WOOD_V, 1]];
+  for(const [bw, bh, bx, by, mat, inner] of bars){
+    const mats = [0,1,2,3,4,5].map(k => k === inner ? INNER_MAT : mat);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, d), mats);
+    b.position.set(bx, by, d/2 + .004); frames.add(b);
+  }
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), GAP_MAT);
+  back.position.z = .006; frames.add(back);
+  const FW = W + 2*t, FH = Hh + 2*t, k = 256/184;
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(FW*k, FH*k),
+    new THREE.MeshBasicMaterial({map:SHADOW_TEX, transparent:true, depthWrite:false, opacity:.75}));
+  sh.position.set(0, -.035, .002); frames.add(sh);
+}
+
+function placeLabel(p, pw){
+  const lw = .28, lh = lw*420/640;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(lw, lh, .006),
+    [0,0,0,0,0,0].map((_,k) => k===4 ? new THREE.MeshBasicMaterial({map:labelTex(p.w), color:0xeeeeee, toneMapped:false}) : new THREE.MeshStandardMaterial({color:0xe9e5dd})));
+  m.position.set(pw/2 + .2 + lw/2, 1.38 - CY, .004);
+  p.grp.add(m);
+  p.labelX = pw/2 + .2 + lw/2;
+  const big = foot(p.w);
+  p.view = .8 + big*1.0;
+  p.close = .45 + big*.35;
+}
+
+// --- Déplacement ---
+const START = {x:-5.6, z:2.4, yaw:Math.atan2(-1, 0.75), pitch:-0.04};
+const S = {...START, entered:false};
+const keys = {};
+let anim = null, focus = -1, last = performance.now();
+
+function inside(x, z){
+  const m = .45;
+  for(const [bx,bz] of BENCHES) if(Math.abs(x-bx) < 1.45 && Math.abs(z-bz) < .6) return false;
+  return (x > -RX+m && x < RX-m && z > -RZ+m && z < RZ-m)
+      || (x > DX0+.3 && x < DX1-.3 && z > RZ-m && z < R2.z0+m)
+      || (x > R2.x0+m && x < R2.x1-m && z > R2.z0+m && z < R2.z1-m);
+}
+// glisse le long des murs : n'accepte que les déplacements qui restent dans les salles
+function clamp(px, pz){
+  if(inside(S.x, S.z)) return;
+  if(inside(S.x, pz)) S.z = pz;
+  else if(inside(px, S.z)) S.x = px;
+  else { S.x = px; S.z = pz; }
+}
+const ease = t => t<.5 ? 4*t*t*t : 1-((-2*t+2)**3)/2;
+const angDiff = (a, b) => { let d = (b-a) % (Math.PI*2); if(d > Math.PI) d -= Math.PI*2; if(d < -Math.PI) d += Math.PI*2; return d; };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function leg(x, z, yaw, pitch, next){
+  const from = {...S};
+  const dist = Math.hypot(x-from.x, z-from.z);
+  const dur = reduce ? 1 : Math.min(2600, 500 + dist*200);
+  anim = {from, to:{x,z,yaw:from.yaw + angDiff(from.yaw, yaw), pitch}, t0:performance.now(), dur, next};
+}
+// passe par la baie quand on change de salle
+function flyTo(x, z, yaw, pitch){
+  const here = S.z > RZ, there = z > RZ, dx = (DX0+DX1)/2;
+  if(here === there) return leg(x, z, yaw, pitch);
+  const dir = there ? Math.PI : 0;
+  const a = [dx, there ? RZ-.9 : R2.z0+.9], b = [dx, there ? R2.z0+.9 : RZ-.9];
+  leg(a[0], a[1], dir, 0, () => leg(b[0], b[1], dir, 0, () => leg(x, z, yaw, pitch)));
+}
+function goTo(i, near){
+  const p = pieces.find(p => p.i === i); if(!p || p.view == null) return;
+  const port = innerWidth < innerHeight;
+  const d = (near ? p.close : p.view) * (port ? 1.3 : 1);
+  const lateral = near || port ? 0 : .12; // décale un peu vers le cartel
+  const n = p.normal, tx = -n.z, tz = n.x; // direction le long du mur, vers la droite du visiteur
+  const c = p.grp.position;
+  const x = c.x + n.x*d + tx*lateral, z = c.z + n.z*d + tz*lateral;
+  const yaw = Math.atan2(n.x, n.z);
+  flyTo(x, z, yaw, Math.atan2(CY - EYE, d) * .9 - (port ? .2 : 0));
+  cur = i; setTour();
+}
+let cur = -1;
+function setTour(){
+  const w = WORKS[cur];
+  $('tname').innerHTML = '';
+  const a = document.createElement('span'); a.textContent = w ? w.t : UI.path;
+  const b = document.createElement('small'); b.textContent = w ? `${cur+1} / ${WORKS.length}` : `${WORKS.length} ${UI.works}`;
+  $('tname').append(a, b);
+}
+function step(d){ if(!WORKS.length) return; hideHint(); goTo(((cur < 0 ? (d > 0 ? -1 : 0) : cur) + d + WORKS.length) % WORKS.length, false); }
+
+// Souris / doigt : glisser pour regarder, toucher pour s'approcher
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, id:e.pointerId}; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const k = e.pointerType === 'touch' ? .006 : .0042;
+  S.yaw += (e.clientX - drag.x) * k;
+  S.pitch = Math.max(-.7, Math.min(.6, S.pitch + (e.clientY - drag.y) * k));
+  drag.x = e.clientX; drag.y = e.clientY;
+  if(Math.hypot(drag.x-drag.sx, drag.y-drag.sy) > 6) anim = null;
+});
+canvas.addEventListener('pointerup', e => {
+  if(!drag) return;
+  const moved = Math.hypot(e.clientX-drag.sx, e.clientY-drag.sy);
+  drag = null;
+  if(moved > 6) return;
+  ptr.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(ptr, cam);
+  const hit = ray.intersectObjects(pieces.map(p => p.mesh))[0];
+  if(hit){
+    hideHint();
+    const i = hit.object.userData.i, p = pieces.find(p => p.i === i);
+    const d = Math.hypot(S.x - p.grp.position.x, S.z - p.grp.position.z);
+    goTo(i, cur === i && d < p.view + .3);
+  }
+});
+canvas.addEventListener('pointercancel', () => drag = null);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault(); anim = null;
+  const s = -Math.sign(e.deltaY) * .45;
+  const px = S.x, pz = S.z;
+  S.x -= Math.sin(S.yaw)*s; S.z -= Math.cos(S.yaw)*s; clamp(px, pz);
+}, {passive:false});
+
+// Clavier (AZERTY et QWERTY)
+const KEYMAP = {ArrowUp:'f', KeyW:'f', KeyZ:'f', ArrowDown:'b', KeyS:'b', ArrowLeft:'tl', ArrowRight:'tr', KeyA:'sl', KeyQ:'sl', KeyD:'sr', KeyE:'tr'};
+addEventListener('keydown', e => {
+  if(!S.entered) return;
+  if(e.code === 'KeyN'){ step(1); return; }
+  if(e.code === 'KeyP'){ step(-1); return; }
+  if(e.code === 'Escape'){ home(); return; }
+  const k = KEYMAP[e.code]; if(!k) return;
+  e.preventDefault(); keys[k] = true; anim = null; hideHint();
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if(k) keys[k] = false; });
+addEventListener('blur', () => { for(const k in keys) keys[k] = false; });
+
+// Boutons à l'écran (maintenir appuyé)
+for(const b of document.querySelectorAll('#pad button')){
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); keys[k] = true; anim = null; b.classList.add('on'); hideHint(); };
+  const off = () => { keys[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on);
+  for(const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, off);
+}
+
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('near').onclick = () => focus >= 0 && goTo(focus, true);
+$('back').onclick = () => focus >= 0 && goTo(focus, false);
+function home(){ cur = -1; setTour(); flyTo(START.x, START.z, START.yaw, START.pitch); }
+$('home').onclick = home;
+$('fs').onclick = async () => {
+  try{ if(document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }catch(e){}
+};
+let hintTimer;
+function hideHint(){ $('hint').classList.add('gone'); clearTimeout(hintTimer); }
+$('enter').onclick = () => {
+  S.entered = true; $('intro').classList.add('gone');
+  if(sndOn) startAudio();
+  $('hint').classList.remove('gone'); hintTimer = setTimeout(hideHint, 6000);
+};
+
+// --- Fond sonore génératif : nappes douces, notes de piano espacées, réverbération de grande salle ---
+let ac = null, master = null, sndOn = true;
+try{ sndOn = localStorage.getItem('galerie-son') !== 'off'; }catch(e){}
+const mtof = m => 440 * 2 ** ((m - 69)/12);
+function startAudio(){
+  if(ac){ applySound(); return; }
+  try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return; }
+  master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+  // réverbération : réponse impulsionnelle de bruit qui décroît sur 5 s
+  const len = ac.sampleRate * 5, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for(let ch=0; ch<2; ch++){ const d = ir.getChannelData(ch); for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len) ** 3; }
+  const rev = ac.createConvolver(); rev.buffer = ir;
+  const wet = ac.createGain(); wet.gain.value = .6; rev.connect(wet); wet.connect(master);
+  const dry = ac.createGain(); dry.gain.value = .4; dry.connect(master);
+  const bus = ac.createGain(); bus.connect(dry); bus.connect(rev);
+  // souffle de la salle (bruit brun très filtré)
+  const nb = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), nd = nb.getChannelData(0);
+  let last = 0; for(let i=0;i<nd.length;i++){ last = (last + .02*(Math.random()*2-1)) / 1.02; nd[i] = last * 3; }
+  const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true;
+  const nf = ac.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 380;
+  const ng = ac.createGain(); ng.gain.value = .05;
+  ns.connect(nf); nf.connect(ng); ng.connect(master); ns.start();
+  // nappes : accords lents qui se fondent les uns dans les autres
+  const chords = [[50,57,62,66,69],[47,54,59,62,66],[43,50,55,59,62],[45,52,57,61,64]];
+  const pf = ac.createBiquadFilter(); pf.type = 'lowpass'; pf.frequency.value = 1100; pf.connect(bus);
+  let ci = 0;
+  const chord = () => {
+    const t = ac.currentTime;
+    for(const m of chords[ci]){
+      for(const [type, det] of [['sine', -4], ['triangle', 5]]){
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type; o.frequency.value = mtof(m); o.detune.value = det;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + 5); g.gain.setValueAtTime(.022, t + 10); g.gain.linearRampToValueAtTime(0, t + 16);
+        o.connect(g); g.connect(pf); o.start(t); o.stop(t + 16.5);
+      }
+    }
+    ci = (ci + 1) % chords.length;
+    setTimeout(chord, 12000);
+  };
+  // notes de piano, rares et aléatoires
+  const scale = [62,64,66,69,71,74,76,78,81];
+  const note = () => {
+    const t = ac.currentTime, f = mtof(scale[Math.floor(Math.random()*scale.length)]);
+    for(const [mul, amp] of [[1, .07], [2, .018], [3, .006]]){
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(amp, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + 3.8);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 4);
+    }
+    setTimeout(note, 2200 + Math.random()*4800);
+  };
+  chord(); setTimeout(note, 2500);
+  applySound();
+}
+function applySound(){
+  $('snd').textContent = sndOn ? UI.mute : UI.unmute;
+  $('snd').setAttribute('aria-pressed', sndOn);
+  if(!ac) return;
+  if(sndOn && ac.state === 'suspended') ac.resume().catch(()=>{});
+  master.gain.setTargetAtTime(sndOn ? .55 : 0, ac.currentTime, .8);
+}
+$('snd').onclick = () => {
+  sndOn = !sndOn;
+  try{ localStorage.setItem('galerie-son', sndOn ? 'on' : 'off'); }catch(e){}
+  if(sndOn) startAudio(); else applySound();
+};
+document.addEventListener('visibilitychange', () => { if(ac){ if(document.hidden) ac.suspend(); else if(sndOn) ac.resume().catch(()=>{}); } });
+applySound();
+
+// Fiche détaillée de l'œuvre regardée
+function showCard(i){
+  focus = i;
+  document.body.classList.toggle('cardon', i >= 0);
+  if(i < 0){ $('card').classList.remove('on'); return; }
+  const w = WORKS[i];
+  $('cT').textContent = w.t;
+  $('cW').textContent = [ARTIST, w.a].filter(Boolean).join(', ');
+  $('cTe').textContent = w.tech;
+  $('cD').textContent = dims(w);
+  $('cP').textContent = w.p; $('cP').hidden = $('cPl').hidden = !w.p;
+  $('cS').textContent = w.sName;
+  const price = priceText(w), st = stText(w);
+  $('cPr').textContent = price;
+  $('cSt').querySelector('span').textContent = st !== price ? st : '';
+  $('cSt').classList.toggle('sold', w.st === 'Vendu');
+  $('cSt').classList.toggle('res', w.st === 'Réservé');
+  $('cSt').classList.toggle('none', !stColor(w) || st === price);
+  $('card').classList.add('on');
+}
+const fwd = new THREE.Vector3();
+function findFocus(){
+  fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+  let best = -1, bd = 1e9;
+  for(const p of pieces){
+    if(p.view == null) continue;
+    const dx = p.grp.position.x - S.x, dz = p.grp.position.z - S.z, d = Math.hypot(dx, dz);
+    if(d > p.view + 1.4) continue;
+    if((dx*fwd.x + dz*fwd.z)/d < .82) continue;
+    if(d < bd){ bd = d; best = p.i; }
+  }
+  if(best !== focus) showCard(best);
+}
+
+// Boucle
+function frame(now){
+  const dt = Math.min(.05, (now - last)/1000); last = now;
+  if(anim){
+    const t = Math.min(1, (now - anim.t0)/anim.dur), k = ease(t);
+    for(const key of ['x','z','yaw','pitch']) S[key] = anim.from[key] + (anim.to[key]-anim.from[key])*k;
+    if(t >= 1){ const nx = anim.next; anim = null; if(nx) nx(); }
+  } else {
+    const sp = 2.3*dt, tr = 1.5*dt;
+    if(keys.tl) S.yaw += tr;
+    if(keys.tr) S.yaw -= tr;
+    let mf = (keys.f?1:0) - (keys.b?1:0), ms = (keys.sr?1:0) - (keys.sl?1:0);
+    if(mf || ms){
+      const px = S.x, pz = S.z;
+      S.x += (-Math.sin(S.yaw)*mf + Math.cos(S.yaw)*ms)*sp;
+      S.z += (-Math.cos(S.yaw)*mf - Math.sin(S.yaw)*ms)*sp;
+      clamp(px, pz);
+    }
+  }
+  cam.position.set(S.x, EYE, S.z);
+  cam.rotation.set(S.pitch, S.yaw, 0);
+  if(S.entered) findFocus();
+  renderer.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+
+// Démarrage : lecture des données du site (sans cache, pour refléter tout de suite les modifications de l'administration)
+const fonts = document.fonts.load('300 40px Jost').then(() => Promise.all(['italic 500 40px Jost','400 40px Jost','500 40px Jost','italic 400 40px Jost'].map(f => document.fonts.load(f)))).catch(()=>{});
+Promise.all([
+  fetch('data/site.json', {cache:'no-cache'}).then(r => r.json()),
+  fetch('data/oeuvres.json', {cache:'no-cache'}).then(r => r.json()),
+]).then(([site, works]) => {
+  SITE = site || {}; ARTIST = SITE.nom || '';
+  WORKS = (Array.isArray(works) ? works : []).filter(o => o && o.titre && o.visible !== false).map(toWork);
+  $('iName').textContent = ARTIST;
+  document.title = `${UI.sub} · ${ARTIST}`;
+  setTour();
+  if(!WORKS.length) $('enter').disabled = false, $('prog').textContent = '';
+  return fonts.then(() => { build(); requestAnimationFrame(frame); });
+}).catch(() => { $('prog').textContent = UI.err; });
+}
+</script>
+</body>
+</html>
