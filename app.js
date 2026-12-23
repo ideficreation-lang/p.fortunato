@@ -155,11 +155,25 @@
       a.classList.toggle("on", a.dataset.nav === page || (page === "oeuvre" && a.dataset.nav === "oeuvres"));
     });
     document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
-    document.querySelectorAll("[data-g]").forEach(a => a.textContent = LANG === "en" ? "Virtual gallery" : "Galerie virtuelle");
+    document.querySelectorAll("[data-g]").forEach(a => a.textContent = "short" in a.dataset
+      ? (LANG === "en" ? "3D gallery" : "Galerie 3D")
+      : (LANG === "en" ? "Virtual gallery" : "Galerie virtuelle"));
+    document.querySelectorAll(".menu-btn").forEach(b => b.textContent = LANG === "en" ? "Menu" : "Menu");
+    setMenu(false);
     document.title = title;
     app.innerHTML = html;
     if (!keepScroll) { app.style.animation = "none"; app.offsetHeight; app.style.animation = ""; window.scrollTo(0, 0); }
   }
+
+  // menu repliable sur mobile
+  const top = document.querySelector(".top"), menuBtn = document.querySelector(".menu-btn");
+  function setMenu(open) {
+    top.classList.toggle("open", open);
+    menuBtn.setAttribute("aria-expanded", open);
+    menuBtn.textContent = open ? (LANG === "en" ? "Close" : "Fermer") : "Menu";
+  }
+  menuBtn.addEventListener("click", () => setMenu(!top.classList.contains("open")));
+  document.querySelectorAll("#menu a").forEach(a => a.addEventListener("click", () => setMenu(false)));
 
   document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
     LANG = b.dataset.lang;

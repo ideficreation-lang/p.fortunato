@@ -35,7 +35,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #brand{padding:10px 16px;font-size:15px;color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 #brand:hover{background:rgba(22,20,18,.92)}
 #tools{display:flex;gap:8px}
-#tools button{padding:10px 14px;min-height:44px;font-size:14px}
+#tools button{padding:10px 14px;min-height:44px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+#tools svg{flex:none;display:none}
+#snd .x{display:none}#snd[aria-pressed=false] .x{display:inline}#snd[aria-pressed=false] .w{display:none}
+.sh,.more{display:none}
 
 #tour{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;z-index:5;max-width:calc(100% - 24px)}
 #tour button{min-width:44px;min-height:44px;border-radius:10px;font-size:20px}
@@ -69,14 +72,37 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #hint.gone{opacity:0}
 
 @media(max-width:760px){
-  #card{left:12px;right:12px;width:auto;bottom:84px;padding:14px 16px}
-  #card dl{font-size:13px}
-  #card .act{display:none}
-  #pad{bottom:84px;left:auto;right:12px;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px)}
-  #pad.hide{display:none}
+  #top{top:10px;left:10px;right:10px}
+  #brand{padding:0 14px;font-size:14px}
+  .lg{display:none}.sh{display:inline}
+  #tools{gap:6px}
+  #tools button.ic{width:44px;padding:0;justify-content:center}
+  #tools svg{display:block}
+  .lbl{display:none}
   .t{display:none}
-  body.cardon #pad{display:none}
   #hint{display:none}
+  #tour{bottom:10px}
+  #tname{width:min(200px,46vw)}
+  /* fiche compacte au-dessus de la barre de parcours ; détails dépliables */
+  #card{left:10px;right:10px;width:auto;bottom:76px;padding:12px 14px}
+  #card h2{font-size:18px;padding-right:84px}
+  #card .who{font-size:13px;margin:0 0 2px}
+  #card dl{display:none;font-size:13px;margin-top:8px}
+  #card.open dl{display:grid}
+  #card .price{margin-top:6px;padding-top:6px}
+  #card .price b{font-size:16px}
+  #card .act{margin-top:10px}
+  #card .act button{min-height:42px}
+  .more{display:block;position:absolute;top:8px;right:8px;min-height:36px;padding:0 10px;border:1px solid #cfc9be !important;border-radius:8px;font-size:13px;color:#1c1a17}
+  #pad{bottom:76px;left:auto;right:10px;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px)}
+  body.cardon #pad{display:none}
+}
+/* téléphone à l'horizontale : fiche sur le côté droit */
+@media(max-height:500px) and (orientation:landscape){
+  #card{left:auto;right:10px;top:62px;bottom:auto;width:250px;max-height:calc(100% - 72px);overflow:auto;padding:10px 12px}
+  #card .act button{min-height:38px}
+  #tour{left:10px;transform:none;bottom:8px}
+  #pad{bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){#intro,#card,#hint{transition:none}}
 </style>
@@ -99,11 +125,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </div>
 
 <div id="top">
-  <a id="brand" class="glass" href="./" data-i="back">← Retour au site</a>
+  <a id="brand" class="glass" href="./"><span class="lg" data-i="back">← Retour au site</span><span class="sh" data-i="backS">← Site</span></a>
   <div id="tools">
-    <button id="home" class="glass" data-i="home">Vue d'ensemble</button>
-    <button id="snd" class="glass" aria-pressed="true">Couper le son</button>
-    <button id="fs" class="glass t" data-i="fs">Plein écran</button>
+    <button id="home" class="glass ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="lbl" data-i="home">Vue d'ensemble</span></button>
+    <button id="snd" class="glass ic" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h3l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg><span class="lbl"></span></button>
+    <button id="fs" class="glass ic t"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl" data-i="fs">Plein écran</span></button>
   </div>
 </div>
 
@@ -123,6 +149,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </div>
 
 <aside id="card" aria-live="polite">
+  <button id="more" class="more" aria-expanded="false" data-i="details">Détails</button>
   <h2 id="cT"></h2>
   <p class="who" id="cW"></p>
   <dl>
@@ -149,17 +176,19 @@ const UI = {
       near:"S'approcher", nearT:'Cliquer sur une toile ; cliquer à nouveau pour le détail', tour:'Visite guidée', tourT:'Boutons ‹ › en bas, ou touches N et P',
       enter:'Entrer dans la galerie', loading:'Chargement des œuvres…', ready:'Prêt', back:'← Retour au site', home:"Vue d'ensemble", mute:'Couper le son', unmute:'Activer le son',
       fs:'Plein écran', hint:'Cliquez sur une toile pour vous en approcher', path:'Parcours', works:'œuvres', tech:'Technique', dims:'Dimensions', prec:'Précisions', serie:'Série',
-      seeNear:'Voir de près', stepBack:'Reculer', onreq:'Prix sur demande', err:"Les œuvres n'ont pas pu être chargées.",
+      seeNear:'Voir de près', stepBack:'Reculer', details:'Détails', less:'Masquer', backS:'← Site', onreq:'Prix sur demande', err:"Les œuvres n'ont pas pu être chargées.",
       st:{"Disponible":"Disponible","Réservé":"Réservé","Vendu":"Vendu","En cours":"En cours d'achèvement","Collection de l'artiste":"Collection de l'artiste"}},
   en:{sub:'Virtual gallery', look:'Look around', lookT:'Drag with the mouse or a finger', move:'Move', moveT:'Arrow keys, WASD, mouse wheel or the on-screen buttons',
       near:'Get closer', nearT:'Click a painting; click again for a close-up', tour:'Guided tour', tourT:'‹ › buttons at the bottom, or the N and P keys',
       enter:'Enter the gallery', loading:'Loading the works…', ready:'Ready', back:'← Back to the site', home:'Overview', mute:'Mute', unmute:'Sound on',
       fs:'Full screen', hint:'Click a painting to walk up to it', path:'Tour', works:'works', tech:'Medium', dims:'Dimensions', prec:'Details', serie:'Series',
-      seeNear:'Close-up', stepBack:'Step back', onreq:'Price on request', err:'The works could not be loaded.',
+      seeNear:'Close-up', stepBack:'Step back', details:'Details', less:'Hide', backS:'← Site', onreq:'Price on request', err:'The works could not be loaded.',
       st:{"Disponible":"Available","Réservé":"Reserved","Vendu":"Sold","En cours":"Work in progress","Collection de l'artiste":"Artist's collection"}},
 }[LANG];
 document.documentElement.lang = LANG;
 document.querySelectorAll('[data-i]').forEach(e => { if(UI[e.dataset.i]) e.textContent = UI[e.dataset.i]; });
+document.getElementById('home').setAttribute('aria-label', UI.home);
+document.getElementById('fs').setAttribute('aria-label', UI.fs);
 const L = (o, k) => (LANG === 'en' && o && o[k + '_en']) ? o[k + '_en'] : (o ? o[k] || '' : '');
 const src = p => String(p || '').replace(/^\/+/, '');
 // le cadre est le même pour toutes les toiles : on n'affiche pas cette précision sur le cartel
@@ -664,14 +693,15 @@ function flyTo(x, z, yaw, pitch){
 }
 function goTo(i, near){
   const p = pieces.find(p => p.i === i); if(!p || p.view == null) return;
-  const port = innerWidth < innerHeight;
+  const port = innerWidth < innerHeight, short = innerHeight < 500 && !port;
   const d = (near ? p.close : p.view) * (port ? 1.3 : 1);
-  const lateral = near || port ? 0 : .12; // décale un peu vers le cartel
+  // à l'horizontale sur téléphone, la toile se décale vers la gauche pour laisser la place à la fiche
+  const lateral = short ? -.32 : (near || port ? 0 : .12);
   const n = p.normal, tx = -n.z, tz = n.x; // direction le long du mur, vers la droite du visiteur
   const c = p.grp.position;
   const x = c.x + n.x*d + tx*lateral, z = c.z + n.z*d + tz*lateral;
   const yaw = Math.atan2(n.x, n.z);
-  flyTo(x, z, yaw, Math.atan2(CY - EYE, d) * .9 - (port ? .2 : 0));
+  flyTo(x, z, yaw, Math.atan2(CY - EYE, d) * .9 - (port ? .15 : 0));
   cur = i; setTour();
 }
 let cur = -1;
@@ -741,6 +771,12 @@ for(const b of document.querySelectorAll('#pad button')){
   for(const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, off);
 }
 
+$('more').onclick = () => {
+  const open = !$('card').classList.contains('open');
+  $('card').classList.toggle('open', open);
+  $('more').setAttribute('aria-expanded', open);
+  $('more').textContent = open ? UI.less : UI.details;
+};
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('near').onclick = () => focus >= 0 && goTo(focus, true);
@@ -813,7 +849,8 @@ function startAudio(){
   applySound();
 }
 function applySound(){
-  $('snd').textContent = sndOn ? UI.mute : UI.unmute;
+  $('snd').querySelector('.lbl').textContent = sndOn ? UI.mute : UI.unmute;
+  $('snd').setAttribute('aria-label', sndOn ? UI.mute : UI.unmute);
   $('snd').setAttribute('aria-pressed', sndOn);
   if(!ac) return;
   if(sndOn && ac.state === 'suspended') ac.resume().catch(()=>{});

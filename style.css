@@ -25,6 +25,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .top nav a.nav-3d:hover { background: var(--ink); color: #fff; }
 body.home .top nav a.nav-3d { color: #fff; }
 body.home .top nav a.nav-3d:hover { background: #fff; color: var(--ink); }
+.m3d, .menu-btn { display: none; }
 .lang { display: inline-flex; align-items: center; gap: 6px; margin-left: clamp(4px, 1.5vw, 20px); font-size: 11px; letter-spacing: .14em; }
 .lang button { color: var(--mute); padding: 6px 2px; letter-spacing: .14em; font-size: 11px; transition: color .2s; }
 .lang button.on, .lang button:hover { color: var(--ink); }
@@ -122,16 +123,27 @@ body.home .foot { display: none; }
 }
 @media (max-width: 560px) {
   .grid { grid-template-columns: 1fr; }
-  .top { padding: 18px var(--pad) 14px; flex-wrap: wrap; row-gap: 10px; }
-  .top nav { width: 100%; justify-content: space-between; }
-  .hero .img { margin-top: 92px; }
-  .wrap { padding-top: 140px; }
-  .work { padding-top: 116px; }
-  .brand { letter-spacing: .16em; }
-  .top nav { gap: 12px; }
-  .lang { margin-left: 0; gap: 3px; }
-  .top nav { flex-wrap: wrap; row-gap: 8px; }
-  .top nav a.nav-3d { padding: 5px 10px; }
-  .brand, .top nav a { font-size: 11px; letter-spacing: .12em; }
+  .wrap { padding-top: 110px; }
+  .brand { letter-spacing: .14em; font-size: 11px; }
   .hero h1 { white-space: normal; }
+}
+
+/* En-tête mobile : nom, bouton Galerie 3D et menu repliable */
+@media (max-width: 760px) {
+  .top { padding: 14px var(--pad); gap: 10px; }
+  .brand { margin-right: auto; }
+  .m3d { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; color: var(--ink); transition: background .2s, color .2s; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+  .menu-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 2px 0 6px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); }
+  .top nav { position: fixed; top: 68px; left: 0; right: 0; display: none; flex-direction: column; align-items: stretch; gap: 0;
+    padding: 4px var(--pad) 22px; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 18px 30px rgba(0,0,0,.06); }
+  .top.open nav { display: flex; }
+  .top nav a, body.home .top nav a { font-size: 13px; letter-spacing: .18em; padding: 15px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-shadow: none; }
+  .top nav a.nav-3d { display: none; }
+  .top .lang { margin: 16px 0 0; gap: 8px; font-size: 12px; }
+  .top .lang button { padding: 8px 4px; font-size: 12px; }
+  body.home .top { background: rgba(255,255,255,0.94); }
+  body.home .top .m3d, body.home .top .m3d:hover { color: var(--ink); }
+  .top .m3d:hover { background: var(--ink); color: #fff; }
+  .hero .img { margin-top: 68px; height: 58vh; }
+  .work { padding-top: 92px; }
 }
